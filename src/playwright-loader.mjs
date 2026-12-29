@@ -21,9 +21,13 @@ export async function launchBrowser(playwright) {
   if (executablePath) {
     return playwright.chromium.launch({ executablePath });
   }
+  const channel = process.env.PLAYWRIGHT_CHANNEL;
+  if (channel) {
+    return playwright.chromium.launch({ channel });
+  }
   try {
-    return await playwright.chromium.launch({ channel: 'chrome' });
+    return await playwright.chromium.launch();
   } catch {
-    return playwright.chromium.launch();
+    return playwright.chromium.launch({ channel: 'chrome' });
   }
 }
