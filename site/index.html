@@ -57,6 +57,8 @@
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
     .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #home-link { white-space: nowrap; color: var(--muted); }
+    #home-link:hover { color: var(--ink); }
     .btn, .chip {
       appearance: none;
       font: inherit;
@@ -293,6 +295,7 @@
     <div class="nav">
       <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span>ui-preflight</a>
       <div class="nav-actions">
+        <a class="btn" id="home-link" href="https://xunqiao.xyz/" data-i18n="navHome">← Xunqiao</a>
         <a class="btn" href="#setup" data-i18n="navSetup">Install &amp; MCP</a>
         <a class="btn" href="https://github.com/qiaoxun08/ui-preflight">GitHub ↗</a>
         <button class="btn" id="lang-btn" type="button" aria-label="Switch language">中文</button>
@@ -464,6 +467,7 @@
 
     const I18N = {
       en: {
+        navHome: '← Xunqiao',
         navSetup: 'Install & MCP',
         kicker: 'Browser QA & stdio MCP',
         title: 'Inspect real Chromium findings before you ship.',
@@ -487,6 +491,7 @@
         langBtn: '中文'
       },
       zh: {
+        navHome: '← 寻桥',
         navSetup: '安装与 MCP',
         kicker: '真实浏览器 QA 与 stdio MCP',
         title: '上线前先在浏览器里把 6 类高频问题查出来。',
@@ -732,6 +737,10 @@
       btn.textContent = dict.manualCopy;
       status.textContent = dict.copyBlocked;
     });
+
+    const isLocalBundle = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '4191';
+    const homeLink = document.getElementById('home-link');
+    if (homeLink) homeLink.href = isLocalBundle ? 'http://127.0.0.1:3010/' : 'https://xunqiao.xyz/';
 
     applyLang();
     renderSnippet();

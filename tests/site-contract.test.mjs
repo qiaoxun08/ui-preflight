@@ -44,3 +44,12 @@ test('ui-preflight preserves finding button focus, provides mobile inline detail
   assert.match(html, /@media \(max-width: 860px\)[\s\S]*#detail-card \{ display: none; \}[\s\S]*\.inline-detail:not\(\[hidden\]\) \{ display: block; \}/);
   assert.match(html, /ring:\s*\{\s*left:/);
 });
+
+test('site includes restrained back-link to xunqiao.xyz with safe local preview override', () => {
+  assert.match(html, /<a class="btn" id="home-link" href="https:\/\/xunqiao\.xyz\/" data-i18n="navHome">← Xunqiao<\/a>/);
+  assert.match(html, /navHome:\s*'← Xunqiao'/);
+  assert.match(html, /navHome:\s*'← 寻桥'/);
+  assert.match(html, /#home-link\s*\{[^}]*white-space:\s*nowrap;/);
+  assert.match(html, /\(location\.hostname === '127\.0\.0\.1' \|\| location\.hostname === 'localhost'\) && location\.port === '4191'/);
+  assert.match(html, /homeLink\.href = isLocalBundle \? 'http:\/\/127\.0\.0\.1:3010\/' : 'https:\/\/xunqiao\.xyz\/'/);
+});

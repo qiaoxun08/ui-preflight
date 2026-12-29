@@ -4,7 +4,7 @@
   "title": "ui-preflight",
   "description": "Real-browser Playwright UI QA CLI and stdio MCP server catching overflow, CJK truncation, anchor occlusion, WCAG contrast, focus, and reduced-motion defects.",
   "version": "0.1.0",
-  "websiteUrl": "https://qiaoxun08.github.io/ui-preflight/",
+  "websiteUrl": "https://demo.xunqiao.xyz/ui-preflight/",
   "repository": {
     "url": "https://github.com/qiaoxun08/ui-preflight.git",
     "source": "github"
