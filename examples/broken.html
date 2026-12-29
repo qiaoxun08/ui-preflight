@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ui-preflight broken example</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #ffffff; color: #111827; }
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 60px;
+      padding: 0 16px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    header.topbar a { color: #f8fafc; text-decoration: none; font-size: 14px; }
+    .hero-clip { position: relative; overflow: hidden; padding: 36px 20px; background: #f8fafc; }
+    /* Intentionally wider decorative art inside overflow:hidden — must NOT be flagged. */
+    .decorative-glow {
+      position: absolute;
+      top: -40px;
+      right: -180px;
+      width: 520px;
+      height: 220px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.25);
+      pointer-events: none;
+    }
+    .low-contrast { color: #a0a5aa; font-size: 15px; }
+    .actions-overflow { display: flex; flex-wrap: nowrap; gap: 12px; margin-top: 20px; }
+    .actions-overflow button {
+      min-width: 240px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #111827;
+      color: #fff;
+      font-size: 14px;
+      white-space: nowrap;
+      outline: none;
+    }
+    .clipped-btn {
+      margin-top: 16px;
+      width: 96px;
+      height: 36px;
+      overflow: hidden;
+      white-space: nowrap;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: #111827;
+    }
+    .icon-only-bad {
+      margin-top: 16px;
+      width: 36px;
+      height: 36px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      outline: none;
+    }
+    .spin-badge {
+      display: inline-block;
+      margin-left: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e3a8a;
+      font-size: 12px;
+      animation: pulse 1.2s linear infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    /* Missing scroll-margin-top on #pricing */
+    section { padding: 28px 20px; }
+    .spacer { height: 700px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span>LaunchKit</span>
+    <a href="#pricing">Pricing</a>
+  </header>
+  <main>
+    <div class="hero-clip">
+      <div class="decorative-glow" aria-hidden="true"></div>
+      <h1>Ship faster</h1>
+      <p class="low-contrast">Muted subtitle with insufficient contrast ratio.</p>
+    </div>
+    <section>
+      <div class="actions-overflow">
+        <button type="button">Start free trial / 免费开始</button>
+        <button type="button">Read documentation / 阅读文档</button>
+      </div>
+      <div>
+        <button type="button" class="clipped-btn">立即导出完整报表 Export</button>
+        <button type="button" class="icon-only-bad"></button>
+        <span class="spin-badge">Live</span>
+      </div>
+    </section>
+    <div class="spacer"></div>
+    <section id="pricing" style="min-height: 920px;">
+      <h2>Pricing</h2>
+      <p>Sticky header covers this heading when jumped to.</p>
+    </section>
+  </main>
+</body>
+</html>

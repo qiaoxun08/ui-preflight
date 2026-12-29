@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ui-preflight clean example</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #ffffff; color: #111827; }
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 60px;
+      padding: 0 16px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    header.topbar a { color: #f8fafc; text-decoration: none; font-size: 14px; }
+    a:focus-visible, button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .hero-clip { position: relative; overflow: hidden; padding: 36px 20px; background: #f8fafc; }
+    /* Clipped decorative glow stays — must NOT trigger false positive. */
+    .decorative-glow {
+      position: absolute;
+      top: -40px;
+      right: -180px;
+      width: 520px;
+      height: 220px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.25);
+      pointer-events: none;
+    }
+    .subtitle { color: #374151; font-size: 15px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .actions button, .secondary-btn {
+      padding: 12px 16px;
+      min-height: 44px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 14px;
+    }
+    .secondary-btn { background: #ffffff; color: #111827; margin-top: 12px; }
+    .spin-badge {
+      display: inline-block;
+      margin-left: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e3a8a;
+      font-size: 12px;
+      animation: pulse 1.2s linear infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .spin-badge { animation: none; }
+    }
+    section { padding: 28px 20px; scroll-margin-top: 76px; }
+    .spacer { height: 700px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span>LaunchKit</span>
+    <a href="#pricing">Pricing</a>
+  </header>
+  <main>
+    <div class="hero-clip">
+      <div class="decorative-glow" aria-hidden="true"></div>
+      <h1>Ship faster</h1>
+      <p class="subtitle">Accessible subtitle with strong contrast.</p>
+    </div>
+    <section>
+      <div class="actions">
+        <button type="button">Start free trial / 免费开始</button>
+        <button type="button">Read docs / 阅读文档</button>
+      </div>
+      <div>
+        <button type="button" class="secondary-btn">立即导出完整报表 Export</button>
+        <button type="button" class="secondary-btn" aria-label="Open menu">Menu</button>
+        <span class="spin-badge">Live</span>
+      </div>
+    </section>
+    <div class="spacer"></div>
+    <section id="pricing" style="min-height: 920px;">
+      <h2>Pricing</h2>
+      <p>Clear spacing below the sticky header.</p>
+    </section>
+  </main>
+</body>
+</html>

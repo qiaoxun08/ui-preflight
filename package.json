@@ -1,0 +1,54 @@
+{
+  "name": "ui-preflight",
+  "version": "0.1.0",
+  "description": "Real-browser UI preflight CLI, stdio MCP server, and Agent Skill that catches overflow, truncation, anchor occlusion, contrast, keyboard focus, and reduced-motion bugs.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "ui-preflight": "./bin/ui-preflight.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.1"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "assets",
+    "SKILL.md",
+    "README.md",
+    "README_CN.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "demo": "node bin/ui-preflight.mjs demo",
+    "mcp": "node bin/ui-preflight.mjs mcp",
+    "check": "npm test"
+  },
+  "keywords": [
+    "playwright",
+    "mcp",
+    "agent-skill",
+    "accessibility",
+    "wcag",
+    "responsive",
+    "ui-testing",
+    "cli",
+    "ci"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qiaoxun08/ui-preflight.git"
+  },
+  "homepage": "https://github.com/qiaoxun08/ui-preflight",
+  "bugs": {
+    "url": "https://github.com/qiaoxun08/ui-preflight/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
