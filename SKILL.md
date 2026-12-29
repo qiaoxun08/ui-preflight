@@ -15,7 +15,7 @@ real browser pass and fix every reported issue before shipping.
 ## CLI usage
 
 ```bash
-npx github:qiaoxun08/ui-preflight check http://localhost:3000 --viewports 320,390,768,1440 --out ./preflight --annotate
+npx ui-preflight check http://localhost:3000 --viewports 320,390,768,1440 --out ./preflight --annotate
 ```
 
 ## MCP server configuration
@@ -27,7 +27,7 @@ Add to your coding agent's MCP config:
   "mcpServers": {
     "ui-preflight": {
       "command": "npx",
-      "args": ["-y", "github:qiaoxun08/ui-preflight", "mcp"]
+      "args": ["-y", "ui-preflight", "mcp"]
     }
   }
 }

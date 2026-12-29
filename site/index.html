@@ -400,8 +400,8 @@
     ];
 
     const SNIPPETS = {
-      cli: `# Reproduce the 8 findings above\nnpx github:qiaoxun08/ui-preflight demo --out ./preflight\n\n# Audit your own dev server across 4 viewports\nnpx github:qiaoxun08/ui-preflight check http://127.0.0.1:4173 \\\n  --viewports 320,390,768,1440 \\\n  --out ./preflight \\\n  --annotate \\\n  --strict`,
-      mcp: `{\n  "mcpServers": {\n    "ui-preflight": {\n      "command": "npx",\n      "args": ["-y", "github:qiaoxun08/ui-preflight", "mcp"]\n    }\n  }\n}`,
+      cli: `# Reproduce the 8 findings above\nnpx ui-preflight demo --out ./preflight\n\n# Audit your own dev server across 4 viewports\nnpx ui-preflight check http://127.0.0.1:4173 \\\n  --viewports 320,390,768,1440 \\\n  --out ./preflight \\\n  --annotate \\\n  --strict`,
+      mcp: `{\n  "mcpServers": {\n    "ui-preflight": {\n      "command": "npx",\n      "args": ["-y", "ui-preflight", "mcp"]\n    }\n  }\n}`,
       prompt: `Run preflight_check on dist/index.html at [320, 390, 768, 1440].\nFix every error without removing clipped decorative backgrounds,\nthen re-run preflight_check until ok is true.`
     };
 

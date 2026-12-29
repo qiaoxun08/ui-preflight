@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "bin": {
-    "ui-preflight": "./bin/ui-preflight.mjs"
+    "ui-preflight": "bin/ui-preflight.mjs"
   },
   "dependencies": {
     "playwright": "^1.49.1"
@@ -46,7 +46,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/qiaoxun08/ui-preflight.git"
+    "url": "git+https://github.com/qiaoxun08/ui-preflight.git"
   },
   "homepage": "https://github.com/qiaoxun08/ui-preflight",
   "bugs": {

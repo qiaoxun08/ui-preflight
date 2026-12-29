@@ -42,7 +42,7 @@ node bin/ui-preflight.mjs check http://127.0.0.1:4173 \
   "mcpServers": {
     "ui-preflight": {
       "command": "npx",
-      "args": ["-y", "github:qiaoxun08/ui-preflight", "mcp"]
+      "args": ["-y", "ui-preflight", "mcp"]
     }
   }
 }
@@ -105,4 +105,4 @@ Run `npm test` to verify all six checks, gradient/rounding edge cases, and the s
 
 [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
-[![CI](https://github.com/qiaoxun08/ui-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/ui-preflight/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/qiaoxun08/ui-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/ui-preflight/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/ui-preflight.svg)](https://www.npmjs.com/package/ui-preflight) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

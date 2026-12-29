@@ -8,5 +8,15 @@
   "repository": {
     "url": "https://github.com/qiaoxun08/ui-preflight.git",
     "source": "github"
-  }
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "ui-preflight",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
 }
