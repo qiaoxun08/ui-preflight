@@ -27,7 +27,7 @@ test('site clipboard handler reports honest status on failure or missing API', (
   assert.match(html, /<span id="copy-status"[^>]*role="status"[^>]*aria-live="polite"><\/span>/);
   assert.match(html, /<pre id="snippet-box" tabindex="-1"><\/pre>/);
   assert.match(html, /navigator\.clipboard && typeof navigator\.clipboard\.writeText === 'function'/);
-  assert.match(html, /await navigator\.clipboard\.writeText\(SNIPPETS\[activeTab\]\);\s*btn\.textContent = dict\.copied;/);
+  assert.match(html, /await navigator\.clipboard\.writeText\(SNIPPETS\[activeTab\]\);\s*if \(request !== copyRequest\) return;\s*btn\.textContent = dict\.copied;/);
   assert.match(html, /Clipboard blocked — text selected, press Ctrl\/Cmd\+C/);
   assert.match(html, /无法自动写入剪贴板，已选中内容，请手动复制/);
   assert.match(html, /Select & copy/);
@@ -55,4 +55,11 @@ test('site includes restrained back-link to xunqiao.xyz with safe local preview 
   assert.match(html, /fromParam === 'projects'/);
   assert.match(html, /homeLink\.href = `\$\{homeBase\}\$\{fromParam === 'projects' \? '\/projects' : '\/'\}`;/);
   assert.match(html, /window\.history\.back\(\)/);
+});
+
+test('snippet changes keep focus, scroll position and clipboard feedback in sync', () => {
+  assert.match(html, /clearCopyFeedback\(\);\s*output\.textContent = content;\s*output\.scrollTop = 0;\s*output\.scrollLeft = 0;/);
+  assert.match(html, /if \(request !== copyRequest\) return;\s*const range = document\.createRange/);
+  assert.match(html, /t\.tabIndex = selected \? 0 : -1/);
+  assert.match(html, /snippetTabs\[next\]\.focus/);
 });

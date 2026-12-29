@@ -21,7 +21,6 @@
       --bg: #F2F2F7;
       --surface: #FFFFFF;
       --surface-2: #F2F2F7;
-      --glass: rgba(250, 250, 250, 0.72);
       --ink: #000000;
       --muted: rgba(60, 60, 67, 0.68);
       --line: rgba(60, 60, 67, 0.12);
@@ -48,7 +47,6 @@
         --bg: #000000;
         --surface: #1C1C1E;
         --surface-2: #2C2C2E;
-        --glass: rgba(18, 18, 18, 0.72);
         --ink: #FFFFFF;
         --muted: rgba(235, 235, 245, 0.65);
         --line: rgba(255, 255, 255, 0.09);
@@ -72,7 +70,6 @@
       --bg: #000000;
       --surface: #1C1C1E;
       --surface-2: #2C2C2E;
-      --glass: rgba(18, 18, 18, 0.72);
       --ink: #FFFFFF;
       --muted: rgba(235, 235, 245, 0.65);
       --line: rgba(255, 255, 255, 0.09);
@@ -108,17 +105,8 @@
       position: sticky;
       top: 0;
       z-index: 10;
-      background: var(--glass);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      background: var(--surface);
       border-bottom: 1px solid var(--line);
-    }
-    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-      header {
-        background: var(--surface);
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-      }
     }
     .nav {
       max-width: 1120px;
@@ -633,6 +621,7 @@
     let activeMode = 'broken';
     let activeTab = 'cli';
     let copyResetTimer = null;
+    let copyRequest = 0;
     const findingNodes = new Map();
 
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -665,6 +654,7 @@
     }
 
     function clearCopyFeedback() {
+      copyRequest++;
       if (copyResetTimer) {
         clearTimeout(copyResetTimer);
         copyResetTimer = null;
@@ -714,10 +704,21 @@
         inlineDetail.setAttribute('aria-live', 'polite');
 
         btn.addEventListener('click', () => {
+          if (selectedId === f.id) return;
+          const top = btn.getBoundingClientRect().top;
           selectedId = f.id;
           renderFindings();
           renderDetail();
           renderEvidenceRing();
+
+          // Keep the selected row under the finger when the previous detail folds.
+          if (inlineDetail.getClientRects().length) {
+            const minTop = document.querySelector('header').getBoundingClientRect().bottom + 8;
+            const maxTop = innerHeight - btn.offsetHeight - inlineDetail.offsetHeight - 24;
+            const target = Math.max(minTop, Math.min(top, maxTop));
+            const delta = btn.getBoundingClientRect().top - target;
+            if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'instant' });
+          }
         });
 
         item.append(btn, inlineDetail);
@@ -781,9 +782,18 @@
     }
 
     function renderSnippet() {
-      document.getElementById('snippet-box').textContent = SNIPPETS[activeTab];
+      const output = document.getElementById('snippet-box');
+      const content = SNIPPETS[activeTab];
+      if (output.textContent !== content) {
+        clearCopyFeedback();
+        output.textContent = content;
+        output.scrollTop = 0;
+        output.scrollLeft = 0;
+      }
       document.querySelectorAll('.tab').forEach((t) => {
-        t.setAttribute('aria-selected', String(t.dataset.tab === activeTab));
+        const selected = t.dataset.tab === activeTab;
+        t.setAttribute('aria-selected', String(selected));
+        t.tabIndex = selected ? 0 : -1;
       });
     }
 
@@ -837,14 +847,31 @@
       lang = lang === 'en' ? 'zh' : 'en';
       applyLang();
     });
-    document.querySelectorAll('.tab').forEach((t) => {
+    const snippetTabs = Array.from(document.querySelectorAll('.tab'));
+    snippetTabs.forEach((t, index) => {
+      t.addEventListener('keydown', (event) => {
+        if (event.altKey || event.metaKey || event.ctrlKey) return;
+        const count = snippetTabs.length;
+        let next;
+        switch (event.key) {
+          case 'Home': next = 0; break;
+          case 'End': next = count - 1; break;
+          case 'ArrowLeft': next = (index + count - 1) % count; break;
+          case 'ArrowRight': next = (index + 1) % count; break;
+          default: return;
+        }
+        event.preventDefault();
+        snippetTabs[next].focus({ preventScroll: true });
+        snippetTabs[next].click();
+      });
       t.addEventListener('click', () => {
+        if (activeTab === t.dataset.tab) return;
         activeTab = t.dataset.tab;
-        clearCopyFeedback();
         renderSnippet();
       });
     });
     document.getElementById('copy-btn').addEventListener('click', async () => {
+      const request = ++copyRequest;
       const btn = document.getElementById('copy-btn');
       const status = document.getElementById('copy-status');
       const pre = document.getElementById('snippet-box');
@@ -856,6 +883,7 @@
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         try {
           await navigator.clipboard.writeText(SNIPPETS[activeTab]);
+          if (request !== copyRequest) return;
           btn.textContent = dict.copied;
           status.textContent = '';
           copyResetTimer = setTimeout(() => {
@@ -865,6 +893,7 @@
           return;
         } catch {}
       }
+      if (request !== copyRequest) return;
       const range = document.createRange();
       range.selectNodeContents(pre);
       const sel = window.getSelection();
@@ -879,8 +908,15 @@
 
     const isLocalBundle = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '4191';
     const homeBase = isLocalBundle ? 'http://127.0.0.1:3010' : 'https://xunqiao.xyz';
-    const fromParam = new URLSearchParams(location.search).get('from');
-    const cameFromXunqiao = fromParam === 'home' || fromParam === 'projects';
+    // Only the original same-tab visit can use browser history.
+    const entryUrl = new URL(location.href);
+    const fromParam = entryUrl.searchParams.get('from');
+    const cameFromXunqiao = entryUrl.searchParams.get('back') === '1' &&
+      (fromParam === 'home' || fromParam === 'projects');
+    if (entryUrl.searchParams.has('back')) {
+      entryUrl.searchParams.delete('back');
+      window.history.replaceState(window.history.state, '', entryUrl);
+    }
     const entryHistoryLength = window.history.length;
     const homeLink = document.getElementById('home-link');
     if (homeLink) {
