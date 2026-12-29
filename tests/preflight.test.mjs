@@ -5,19 +5,27 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { test } from 'node:test';
-import { runPreflight } from '../src/audits.mjs';
-import { contrastRatio, meetsWcagAA, parseCssColor } from '../src/contrast.mjs';
+import { deduplicateFindings, runPreflight } from '../src/audits.mjs';
+import { contrastRatio, extractGradientColor, formatRatio, meetsWcagAA, parseCssColor } from '../src/contrast.mjs';
 
 const BIN = resolve(import.meta.dirname, '..', 'bin', 'ui-preflight.mjs');
 const BROKEN = resolve(import.meta.dirname, '..', 'examples', 'broken.html');
 const CLEAN = resolve(import.meta.dirname, '..', 'examples', 'clean.html');
 
-test('WCAG contrast math handles hex, rgb, rgba compositing, and thresholds', () => {
+test('WCAG contrast math handles hex, rgb, rgba compositing, gradients, floor rounding, and dedup', () => {
   assert.ok(Math.abs(contrastRatio('#000000', '#ffffff') - 21) < 0.01);
   assert.equal(meetsWcagAA(contrastRatio('#767676', '#ffffff')).pass, true);
   assert.equal(meetsWcagAA(contrastRatio('#a0a5aa', '#ffffff')).pass, false);
   assert.equal(meetsWcagAA(contrastRatio('#949494', '#ffffff'), { fontSizePx: 24 }).pass, true);
   assert.deepEqual(parseCssColor('rgba(0, 0, 0, 0.5)'), { r: 0, g: 0, b: 0, a: 0.5 });
+  assert.equal(formatRatio(4.4991), '4.49');
+  assert.deepEqual(extractGradientColor('linear-gradient(135deg, rgb(15, 23, 42), rgb(30, 41, 59))'), { r: 15, g: 23, b: 42, a: 1 });
+  const merged = deduplicateFindings([
+    { rule: 'contrast-ratio', selector: 'p', message: 'Low', viewport: 320 },
+    { rule: 'contrast-ratio', selector: 'p', message: 'Low', viewport: 1440 },
+  ]);
+  assert.equal(merged.length, 1);
+  assert.deepEqual(merged[0].viewports, [320, 1440]);
 });
 
 test('broken.html catches all 6 real defects and ignores clipped decorative art', async () => {

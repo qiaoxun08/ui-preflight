@@ -1,41 +1,19 @@
 # ui-preflight
 
-[English](README.md) · [快速上手](#快速上手) · [MCP 接入](#作为-mcp-server-接入-agent) · [Agent Skill](SKILL.md) · [![CI](https://github.com/qiaoxun08/ui-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/ui-preflight/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Node 22+](https://img.shields.io/badge/Node-%3E%3D22-339933.svg)
+在真实 Chromium 里检查页面再上线：横向溢出（跳过正常裁切的装饰背景）、中文/双语按钮截断、吸顶导航挡住 `#anchor`、WCAG 对比度、缺失无障碍名或焦点环，以及忽略减弱动态效果的动画。
+
+[示例报告](docs/sample-report.md) · [English](README.md) · [MCP 接入](#作为-mcp-server-接入) · [Agent Skill](SKILL.md) · [![CI](https://github.com/qiaoxun08/ui-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/qiaoxun08/ui-preflight/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ![ui-preflight 标注的问题截图](assets/annotated-broken.png)
 
-```text
-FAIL  ui-preflight · examples/broken.html
-Viewports: 390 px · 6 errors · 2 warnings · 888 ms
+[examples/broken.html](examples/broken.html) 会触发全部 6 类检查，但不误报蓝色裁切装饰。[examples/clean.html](examples/clean.html) 保留同一段背景装饰，退出码为 `0`。
 
-#1 [ERROR] (390px) horizontal-overflow — button
-    Element extends 122px past viewport right edge.
-    Fix: Set min-width: 0 on flex/grid children, add flex-wrap: wrap on button rows, or clip decorative shapes.
-#2 [WARN] (390px) text-truncation — button.clipped-btn
-    Control label "立即导出完整报表 Export" is clipped (161x34 inside 94x34).
-    Fix: Avoid fixed widths/heights on action labels; prefer padding and min-width so CJK and bilingual text fits.
-#3 [ERROR] (390px) anchor-occlusion — #pricing
-    Sticky element "header" covers top 60px of anchor #pricing.
-    Fix: Add scroll-margin-top: 72px; on #pricing.
-```
+| 样例页面 | Errors | Warnings | 退出码 |
+| --- | ---: | ---: | ---: |
+| [examples/broken.html](examples/broken.html) | 6 | 2 | `1` |
+| [examples/clean.html](examples/clean.html) | 0 | 0 | `0` |
 
-图中蓝色背景装饰（在 `overflow: hidden` 容器内）**未被误报**！
-
-**AI 两分钟生成的前端页面，手机端按钮是不是溢出了？中文字是不是被截断了？锚点是不是被吸顶导航挡住了？**
-
-`ui-preflight` 是一个基于 Playwright 的 **CLI + Stdio MCP Server + Agent Skill**：在真实浏览器里巡检多端宽度，自动跳过被 `overflow: hidden` 正常裁切的装饰元素，并输出 **标红问题截图 + 结构化 JSON 修复建议**，让 Coding Agent 自己跑、自己修、自己验到全绿。
-
-## 为什么不直接用 Lighthouse / ESLint / 手点 DevTools？
-
-| 能力 | ESLint 静态扫描 | Lighthouse | 手动 DevTools | **ui-preflight** |
-| --- | :---: | :---: | :---: | :---: |
-| `320/390/768/1440px` 多端真实渲染 | 无 | 单视口 | 慢 / 易漏 | **一次命令全扫** |
-| 忽略正常裁切的装饰背景 | 无 | 部分 | 手动判断 | **祖先 `overflow` 校验** |
-| 中文 / 双语按钮文字截断 | 无 | 无 | 手动 | **实测 `scrollWidth` vs `clientWidth`** |
-| 吸顶导航遮挡 `#anchor` | 无 | 无 | 手动 | **实测滚动重叠像素** |
-| MCP 返回标红截图 + JSON 修复建议 | 无 | 重量 HTML 报告 | 无 | **内置 Stdio MCP + `SKILL.md`** |
-
-## 快速上手
+## 本地运行
 
 ```bash
 git clone https://github.com/qiaoxun08/ui-preflight.git
@@ -43,14 +21,13 @@ cd ui-preflight
 npm install
 npx playwright install chromium
 
-# 跑内置问题样例并导出标注截图
-node bin/ui-preflight.mjs demo --out ./out
-
-# 检查本地 HTML 或开发服务器
+node bin/ui-preflight.mjs demo --out ./preflight
 node bin/ui-preflight.mjs check http://127.0.0.1:4173 --viewports 320,390,768,1440 --out ./preflight --annotate --strict
 ```
 
-## 作为 MCP Server 接入 Agent
+传入 `--out` 会同时生成 `report.html`（可离线打开的可视化报告）、`report.md`、`report.json` 与标红 PNG；跨视口完全相同的发现会自动合并，避免重复刷屏。
+
+## 作为 MCP Server 接入
 
 ```json
 {
@@ -63,14 +40,8 @@ node bin/ui-preflight.mjs check http://127.0.0.1:4173 --viewports 320,390,768,14
 }
 ```
 
-完整闭环指引见 [SKILL.md](SKILL.md)。
+提供 `preflight_check` 和 `preflight_list_rules` 两个工具，配合 [SKILL.md](SKILL.md) 让 Agent 自己查、自己改、自己复测。
 
-## 测试
+[检查实现](src/audits.mjs) · [对比度计算](src/contrast.mjs) · [避碰标注器](src/annotator.mjs) · [MCP 服务](src/mcp-server.mjs) · [测试](tests/preflight.test.mjs)
 
-```bash
-npm test
-```
-
-## 许可
-
-MIT © 2026 qiaoxun08
+[更新记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [MIT](LICENSE)

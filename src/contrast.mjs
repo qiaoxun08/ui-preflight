@@ -79,6 +79,20 @@ export function contrastRatio(fgInput, bgInput) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+export function formatRatio(ratio) {
+  return (Math.floor(ratio * 100) / 100).toFixed(2);
+}
+
+/**
+ * Extracts the first parseable color stop from a CSS gradient backgroundImage.
+ */
+export function extractGradientColor(backgroundImage) {
+  if (!backgroundImage || typeof backgroundImage !== 'string' || backgroundImage === 'none') return null;
+  if (!/gradient\(/i.test(backgroundImage)) return null;
+  const match = backgroundImage.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}\b/i);
+  return match ? parseCssColor(match[0]) : null;
+}
+
 export function meetsWcagAA(ratio, { fontSizePx = 16, fontWeight = 400 } = {}) {
   const isLarge = fontSizePx >= 24 || (fontWeight >= 700 && fontSizePx >= 18.66);
   const threshold = isLarge ? 3.0 : 4.5;

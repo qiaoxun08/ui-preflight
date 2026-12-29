@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runPreflight } from '../src/audits.mjs';
 import { startMcpServer } from '../src/mcp-server.mjs';
-import { formatMarkdown, formatTerminal } from '../src/reporter.mjs';
+import { formatHtml, formatMarkdown, formatTerminal } from '../src/reporter.mjs';
 
 const VERSION = '0.1.0';
 const USAGE = `ui-preflight v${VERSION}
@@ -79,6 +79,7 @@ async function main() {
     if (outDir) {
       writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
       writeFileSync(join(outDir, 'report.md'), formatMarkdown(report) + '\n', 'utf8');
+      writeFileSync(join(outDir, 'report.html'), formatHtml(report), 'utf8');
     }
 
     if (flags.json) {

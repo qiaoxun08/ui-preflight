@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { captureAnnotatedScreenshot } from './annotator.mjs';
-import { contrastRatio, meetsWcagAA, parseCssColor } from './contrast.mjs';
+import { contrastRatio, extractGradientColor, formatRatio, meetsWcagAA, parseCssColor } from './contrast.mjs';
 import { launchBrowser, loadPlaywright } from './playwright-loader.mjs';
 
 function toTargetUrl(target) {
@@ -161,13 +161,13 @@ async function auditAnchorOcclusion(page) {
           }
         }
       }
-      if (maxBottom <= 0) return null;
+      if (maxBottom <= 0 || Math.abs(tr.top) > window.innerHeight * 0.5) return null;
       return {
         targetId,
         overlap: Math.round(maxBottom - tr.top),
         recommendedMargin: Math.ceil(maxBottom + 12),
         headerSelector,
-        rect: { x: tr.x, y: tr.y, width: tr.width, height: Math.max(tr.height, 28) },
+        rect: { x: 0, y: 0, width: window.innerWidth, height: Math.max(28, Math.min(maxBottom, 60)) },
       };
     }, id);
 
@@ -211,13 +211,19 @@ async function auditContrast(page) {
       const bgChain = [];
       let cur = el;
       while (cur) {
-        const bg = getComputedStyle(cur).backgroundColor;
-        if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') bgChain.push(bg);
+        const curStyle = getComputedStyle(cur);
+        const bg = curStyle.backgroundColor;
+        const bgImg = curStyle.backgroundImage;
+        if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+          bgChain.push({ color: bg, image: null });
+        } else if (bgImg && /gradient\(/i.test(bgImg)) {
+          bgChain.push({ color: null, image: bgImg });
+        }
         cur = cur.parentElement;
       }
 
       const sel = selectorFor(el);
-      const key = `${sel}|${cs.color}|${bgChain[0] ?? 'white'}`;
+      const key = `${sel}|${cs.color}|${bgChain[0]?.color ?? bgChain[0]?.image ?? 'white'}`;
       if (seen.has(key)) continue;
       seen.add(key);
 
@@ -239,7 +245,8 @@ async function auditContrast(page) {
   for (const item of samples) {
     let bg = { r: 255, g: 255, b: 255, a: 1 };
     for (let i = item.bgChain.length - 1; i >= 0; i -= 1) {
-      const parsed = parseCssColor(item.bgChain[i]);
+      const layer = item.bgChain[i];
+      const parsed = layer.color ? parseCssColor(layer.color) : extractGradientColor(layer.image);
       if (!parsed) continue;
       if (parsed.a >= 1) {
         bg = parsed;
@@ -263,7 +270,7 @@ async function auditContrast(page) {
         rule: 'contrast-ratio',
         level: 'error',
         selector: item.selector,
-        message: `Text "${item.text}" contrast is ${ratio.toFixed(2)}:1 (WCAG AA requires ${verdict.threshold.toFixed(1)}:1).`,
+        message: `Text "${item.text}" contrast is ${formatRatio(ratio)}:1 (WCAG AA requires ${verdict.threshold.toFixed(1)}:1).`,
         fixHint: `Adjust color ${item.fg} for stronger contrast against its effective background.`,
         rect: item.rect,
       });
@@ -396,6 +403,20 @@ async function auditReducedMotion(page) {
   return findings;
 }
 
+export function deduplicateFindings(findings) {
+  const byKey = new Map();
+  for (const f of findings) {
+    const key = `${f.rule}|${f.selector}|${f.message}`;
+    const existing = byKey.get(key);
+    if (existing) {
+      if (!existing.viewports.includes(f.viewport)) existing.viewports.push(f.viewport);
+    } else {
+      byKey.set(key, { ...f, viewports: [f.viewport] });
+    }
+  }
+  return [...byKey.values()];
+}
+
 export async function runPreflight({
   url,
   viewports = [320, 390, 768, 1440],
@@ -419,7 +440,7 @@ export async function runPreflight({
 
   try {
     for (const width of viewports) {
-      const height = width <= 430 ? 844 : 900;
+      const height = width <= 430 ? 680 : 900;
       const context = await browser.newContext({ viewport: { width, height } });
       const page = await context.newPage();
       await page.goto(targetUrl, { waitUntil: 'load' });
@@ -431,7 +452,7 @@ export async function runPreflight({
       if (shouldRun('anchor-occlusion') && (width === viewports[0] || width >= 1200)) {
         vpFindings.push(...(await auditAnchorOcclusion(page)));
       }
-      if (shouldRun('contrast-ratio') && (width === viewports[0] || width >= 1200)) {
+      if (shouldRun('contrast-ratio') && width === viewports[0]) {
         vpFindings.push(...(await auditContrast(page)));
       }
       if (shouldRun('keyboard-focus') && width === viewports[0]) {
@@ -462,16 +483,17 @@ export async function runPreflight({
     await browser.close();
   }
 
-  const errors = allFindings.filter((f) => f.level === 'error').length;
-  const warnings = allFindings.filter((f) => f.level === 'warn').length;
+  const deduped = deduplicateFindings(allFindings);
+  const errors = deduped.filter((f) => f.level === 'error').length;
+  const warnings = deduped.filter((f) => f.level === 'warn').length;
 
   return {
     ok: errors === 0,
     url: targetUrl,
     viewports,
     durationMs: Math.round(performance.now() - started),
-    summary: { total: allFindings.length, errors, warnings },
+    summary: { total: deduped.length, errors, warnings },
     screenshots,
-    findings: allFindings,
+    findings: deduped,
   };
 }

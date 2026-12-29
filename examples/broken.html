@@ -6,108 +6,85 @@
   <title>ui-preflight broken example</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #ffffff; color: #111827; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }
     header.topbar {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      height: 60px;
-      padding: 0 16px;
-      background: #0f172a;
-      color: #f8fafc;
+      position: sticky; top: 0; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      height: 58px; padding: 0 18px;
+      background: #0f172a; color: #f8fafc;
     }
-    header.topbar a { color: #f8fafc; text-decoration: none; font-size: 14px; }
-    .hero-clip { position: relative; overflow: hidden; padding: 36px 20px; background: #f8fafc; }
-    /* Intentionally wider decorative art inside overflow:hidden — must NOT be flagged. */
+    header.topbar strong { font-size: 15px; letter-spacing: -0.02em; }
+    header.topbar a { color: #e2e8f0; text-decoration: none; font-size: 13px; }
+    .hero-clip { position: relative; overflow: hidden; padding: 38px 18px 28px; background: #eef2ff; border-bottom: 1px solid #e2e8f0; }
+    /* Intentionally wider decorative art inside overflow:hidden — MUST NOT false-positive. */
     .decorative-glow {
-      position: absolute;
-      top: -40px;
-      right: -180px;
-      width: 520px;
-      height: 220px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.25);
-      pointer-events: none;
+      position: absolute; top: -50px; right: -160px; width: 460px; height: 220px;
+      border-radius: 999px; background: rgba(56, 189, 248, 0.28); pointer-events: none;
     }
-    .low-contrast { color: #a0a5aa; font-size: 15px; }
-    .actions-overflow { display: flex; flex-wrap: nowrap; gap: 12px; margin-top: 20px; }
+    .hero-clip h1 { margin: 0; font-size: 32px; letter-spacing: -0.03em; position: relative; }
+    .low-contrast { margin: 12px 0 0; color: #9ca3af; font-size: 15px; line-height: 1.5; position: relative; }
+    .controls { padding: 26px 18px; }
+    .actions-overflow { display: flex; flex-wrap: nowrap; gap: 12px; margin-bottom: 28px; }
     .actions-overflow button {
-      min-width: 240px;
-      padding: 12px 16px;
-      border: 0;
-      border-radius: 10px;
-      background: #111827;
-      color: #fff;
-      font-size: 14px;
-      white-space: nowrap;
-      outline: none;
+      min-width: 245px; min-height: 44px; padding: 0 16px;
+      border: 0; border-radius: 10px;
+      background: #0f172a; color: #ffffff; font-size: 14px; font-weight: 600;
+      white-space: nowrap; outline: none;
     }
+    .row { display: flex; align-items: center; gap: 18px; }
     .clipped-btn {
-      margin-top: 16px;
-      width: 96px;
-      height: 36px;
-      overflow: hidden;
-      white-space: nowrap;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      background: #fff;
-      color: #111827;
+      width: 102px; height: 40px; overflow: hidden; white-space: nowrap;
+      border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff; color: #0f172a; font-size: 13px; font-weight: 600;
     }
     .icon-only-bad {
-      margin-top: 16px;
-      width: 36px;
-      height: 36px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      background: #fff;
-      outline: none;
+      width: 40px; height: 40px; border: 1px solid #cbd5e1; border-radius: 10px;
+      background: #ffffff; outline: none;
     }
     .spin-badge {
-      display: inline-block;
-      margin-left: 12px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: #dbeafe;
-      color: #1e3a8a;
-      font-size: 12px;
+      display: inline-block; padding: 7px 12px; border-radius: 999px;
+      background: #dbeafe; color: #1e3a8a; font-size: 12px; font-weight: 700;
       animation: pulse 1.2s linear infinite;
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.45; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .card {
+      margin: 8px 18px 24px; padding: 18px; background: #ffffff;
+      border: 1px solid #e2e8f0; border-radius: 14px;
     }
+    .card h2 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; color: #475569; font-size: 13px; line-height: 1.5; }
     /* Missing scroll-margin-top on #pricing */
-    section { padding: 28px 20px; }
-    .spacer { height: 700px; }
+    #pricing { min-height: 820px; padding: 26px 18px; background: #ffffff; border-top: 1px solid #e2e8f0; }
+    #pricing h2 { margin: 0 0 8px; }
+    #pricing p { margin: 0; color: #475569; font-size: 14px; }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <span>LaunchKit</span>
+    <strong>LaunchKit</strong>
     <a href="#pricing">Pricing</a>
   </header>
   <main>
     <div class="hero-clip">
       <div class="decorative-glow" aria-hidden="true"></div>
       <h1>Ship faster</h1>
-      <p class="low-contrast">Muted subtitle with insufficient contrast ratio.</p>
+      <p class="low-contrast">AI-generated subtitle with low contrast against a tinted surface.</p>
     </div>
-    <section>
+    <section class="controls">
       <div class="actions-overflow">
         <button type="button">Start free trial / 免费开始</button>
-        <button type="button">Read documentation / 阅读文档</button>
+        <button type="button">Read docs / 阅读文档</button>
       </div>
-      <div>
-        <button type="button" class="clipped-btn">立即导出完整报表 Export</button>
+      <div class="row">
+        <button type="button" class="clipped-btn">立即导出完整报表</button>
         <button type="button" class="icon-only-bad"></button>
         <span class="spin-badge">Live</span>
       </div>
     </section>
-    <div class="spacer"></div>
-    <section id="pricing" style="min-height: 920px;">
+    <div class="card">
+      <h2>What this fixture proves</h2>
+      <p>Six real bugs trigger below — mobile overflow, clipped CJK text, sticky anchor occlusion, low contrast, missing focus/aria-label, and unguarded animation. The blue hero glow above is cleanly clipped and stays ignored.</p>
+    </div>
+    <section id="pricing">
       <h2>Pricing</h2>
       <p>Sticky header covers this heading when jumped to.</p>
     </section>
