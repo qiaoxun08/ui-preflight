@@ -1,6 +1,6 @@
-[![ui-preflight — 在真实 Chromium 里抓出页面问题的 CLI 与 stdio MCP 服务](assets/cover.png)](#本地运行)
+[![ui-preflight — 在真实 Chromium 里抓出页面问题的 CLI 与 stdio MCP 服务](assets/cover.png)](https://qiaoxun08.github.io/ui-preflight/)
 
-[本地运行](#本地运行) · [MCP 接入](#作为-mcp-server-接入) · [示例报告](docs/sample-report.md) · [Agent Skill](SKILL.md) · [English](README.md)
+[在线交互演示](https://qiaoxun08.github.io/ui-preflight/) · [本地运行](#本地运行) · [MCP 接入](#作为-mcp-server-接入) · [示例报告](docs/sample-report.md) · [Agent Skill](SKILL.md) · [English](README.md)
 
 在真实 Chromium 里检查页面再上线：横向溢出（跳过正常裁切的装饰背景）、中文/双语按钮截断、吸顶导航挡住 `#anchor`、WCAG 对比度、缺失无障碍名或焦点环，以及忽略减弱动态效果的动画。
 

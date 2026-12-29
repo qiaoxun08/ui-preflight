@@ -27,7 +27,13 @@ export async function launchBrowser(playwright) {
   }
   try {
     return await playwright.chromium.launch();
-  } catch {
-    return playwright.chromium.launch({ channel: 'chrome' });
+  } catch (err) {
+    try {
+      return await playwright.chromium.launch({ channel: 'chrome' });
+    } catch {
+      throw new Error(
+        `Chromium is not available (${err instanceof Error ? err.message : String(err)}). Run "npx playwright install chromium" or set PLAYWRIGHT_EXECUTABLE_PATH.`,
+      );
+    }
   }
 }

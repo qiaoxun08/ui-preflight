@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.qiaoxun08/ui-preflight",
+  "title": "ui-preflight",
+  "description": "Real-browser Playwright UI QA CLI and stdio MCP server catching overflow, CJK truncation, anchor occlusion, WCAG contrast, focus, and reduced-motion defects.",
+  "version": "0.1.0",
+  "websiteUrl": "https://qiaoxun08.github.io/ui-preflight/",
+  "repository": {
+    "url": "https://github.com/qiaoxun08/ui-preflight.git",
+    "source": "github"
+  }
+}

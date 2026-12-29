@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ui-preflight · Interactive Inspector</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #be123c;
+      --danger-soft: #fff1f2;
+      --warn: #92400e;
+      --warn-soft: #fef3c7;
+      --ok: #047857;
+      --ok-soft: #ecfdf5;
+      --code-bg: #0d1117;
+      --code-ink: #e6edf3;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn, .chip {
+      appearance: none;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn:hover, .chip:hover { border-color: var(--ink); text-decoration: none; }
+    .btn-primary { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+    .btn-primary:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .chip[aria-pressed="true"], .tab[aria-selected="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 36px 20px 64px; }
+    .kicker {
+      font: 700 12px/1.2 ui-monospace, Menlo, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4.4vw, 3.1rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+    }
+    .lead { max-width: 66ch; color: var(--muted); font-size: 1.06rem; margin: 0 0 22px; }
+    .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 32px; }
+    section { margin-top: 32px; scroll-margin-top: 120px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      min-width: 0;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .switch-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 390px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .grid > *, .panel > * { min-width: 0; max-width: 100%; }
+    .preview-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      min-width: 0;
+    }
+    .preview-bar {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font: 600 13px/1.3 ui-monospace, Menlo, monospace;
+    }
+    .preview-box img { display: block; width: 100%; height: auto; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font: 700 12px/1.4 ui-monospace, Menlo, monospace;
+    }
+    .badge-err { background: var(--danger-soft); color: var(--danger); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .finding-list { display: flex; flex-direction: column; gap: 8px; }
+    .finding-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font: inherit;
+    }
+    .finding-btn:hover { border-color: var(--accent); }
+    .finding-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .finding-meta { min-width: 0; flex: 1; }
+    .finding-title { font-weight: 700; font-size: 14px; }
+    .finding-sub { color: var(--muted); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+    .detail-card {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: #f8fafc;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .detail-card h3 { margin: 0 0 6px; font-size: 1rem; overflow-wrap: anywhere; }
+    .detail-card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    pre {
+      margin: 0;
+      max-width: 100%;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab {
+      appearance: none;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .report-img {
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      display: block;
+    }
+    footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .clean-note {
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--ok-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 14px;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      section { scroll-margin-top: 176px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a class="brand" href="#top"><span class="dot" aria-hidden="true"></span>ui-preflight</a>
+      <div class="nav-actions">
+        <a class="btn" href="#setup" data-i18n="navSetup">Install &amp; MCP</a>
+        <a class="btn" href="https://github.com/qiaoxun08/ui-preflight">GitHub ↗</a>
+        <button class="btn" id="lang-btn" type="button" aria-label="Switch language">中文</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="kicker" data-i18n="kicker">Browser QA &amp; stdio MCP</div>
+    <h1 data-i18n="title">Inspect real Chromium findings before you ship.</h1>
+    <p class="lead" data-i18n="lead">Toggle between the broken and fixed fixture below, click any finding to inspect the exact CSS fix, and copy the CLI or MCP configuration directly.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#inspector" data-i18n="ctaInspect">Explore 8 real findings</a>
+      <a class="btn" href="./examples/broken.html" data-i18n="ctaBroken">Open broken.html ↗</a>
+      <a class="btn" href="./examples/clean.html" data-i18n="ctaClean">Open clean.html ↗</a>
+    </div>
+
+    <section id="inspector" class="panel" aria-labelledby="inspector-heading">
+      <div class="toolbar">
+        <h2 id="inspector-heading" style="margin:0;font-size:1.25rem;" data-i18n="inspHeading">Before / After Inspector (390px)</h2>
+        <div class="switch-group" role="group" aria-label="Fixture view">
+          <button class="chip" id="mode-broken" type="button" aria-pressed="true" data-i18n="modeBroken">Broken · 6 errors, 2 warnings</button>
+          <button class="chip" id="mode-clean" type="button" aria-pressed="false" data-i18n="modeClean">Clean · 0 errors, exit 0</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="preview-box">
+          <div class="preview-bar">
+            <span id="preview-file">examples/broken.html</span>
+            <span id="preview-badge" class="badge badge-err">exit 1</span>
+          </div>
+          <img id="preview-img" src="./assets/annotated-broken.png" alt="Annotated mobile screenshot showing six UI issues caught at 390px">
+        </div>
+
+        <div id="right-pane">
+          <div id="broken-pane">
+            <div class="finding-list" id="finding-list"></div>
+            <div class="detail-card" id="detail-card" aria-live="polite"></div>
+          </div>
+          <div id="clean-pane" hidden>
+            <div class="clean-note">
+              <strong data-i18n="cleanTitle">PASS · 0 errors · 0 warnings · exit code 0</strong>
+              <p style="margin:8px 0 0;" data-i18n="cleanBody">The exact same clipped blue decorative hero glow stays in place. ui-preflight checks ancestor overflow clipping so visual art never triggers false positives.</p>
+            </div>
+            <div class="detail-card">
+              <h3 data-i18n="cleanDiffTitle">What changed between broken.html and clean.html</h3>
+              <pre>/* 1. Prevent overflow &amp; CJK clipping */
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.clipped-btn { padding: 10px 14px; min-width: max-content; }
+
+/* 2. Offset anchor below sticky header */
+#pricing { scroll-margin-top: 70px; }
+
+/* 3. WCAG AA contrast, focus ring, accessible name &amp; reduced motion */
+.subtitle { color: #334155; } /* &gt;= 4.5:1 */
+:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .spin-badge { animation: none; } }</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup" class="panel" aria-labelledby="setup-heading">
+      <div class="toolbar">
+        <h2 id="setup-heading" style="margin:0;font-size:1.25rem;" data-i18n="setupHeading">Copy CLI, MCP config, or Agent prompt</h2>
+        <button class="btn" id="copy-btn" type="button" data-i18n="copy">Copy snippet</button>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Setup snippets">
+        <button class="tab" type="button" role="tab" aria-selected="true" data-tab="cli">CLI</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="mcp">MCP JSON</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="prompt">Agent Prompt</button>
+      </div>
+      <pre id="snippet-box"></pre>
+    </section>
+
+    <section class="panel" aria-labelledby="report-heading">
+      <h2 id="report-heading" style="margin:0 0 12px;font-size:1.25rem;" data-i18n="reportHeading">Generated offline report.html</h2>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:14px;" data-i18n="reportLead">Passing --out emits report.html, report.md, report.json, and annotated PNGs. Duplicate findings across viewports are merged into one row.</p>
+      <img class="report-img" src="./assets/report-preview.png" alt="Offline HTML report generated by ui-preflight with screenshot and 8-row table">
+    </section>
+  </main>
+
+  <footer>
+    <span>ui-preflight · MIT License · Zero remote uploads</span>
+    <a href="https://github.com/qiaoxun08/ui-preflight/blob/main/docs/sample-report.md">docs/sample-report.md ↗</a>
+  </footer>
+
+  <script>
+    const FINDINGS = [
+      {
+        id: 1, level: 'error', rule: 'horizontal-overflow', selector: 'button',
+        en: 'Element extends 130px past viewport right edge.',
+        zh: '按钮右侧超出 390px 视口 130px。',
+        before: '.actions { display: flex; flex-wrap: nowrap; }\n.actions button { min-width: 260px; }',
+        after: '.actions { display: flex; flex-wrap: wrap; gap: 10px; }\n.actions button { min-width: 0; max-width: 100%; }'
+      },
+      {
+        id: 2, level: 'warn', rule: 'text-truncation', selector: 'button.clipped-btn',
+        en: 'Label "立即导出完整报表" is clipped (116x38 inside 100x38).',
+        zh: '中文标签“立即导出完整报表”被固定宽度截断（116x38 / 100x38）。',
+        before: '.clipped-btn { width: 100px; overflow: hidden; white-space: nowrap; }',
+        after: '.clipped-btn { width: auto; min-width: max-content; padding: 8px 14px; }'
+      },
+      {
+        id: 3, level: 'error', rule: 'anchor-occlusion', selector: '#pricing',
+        en: 'Sticky element "header" covers top 59px of anchor #pricing.',
+        zh: '吸顶导航 header 遮挡了锚点 #pricing 顶部 59px。',
+        before: '#pricing { padding-top: 16px; }',
+        after: '#pricing { scroll-margin-top: 70px; padding-top: 16px; }'
+      },
+      {
+        id: 4, level: 'error', rule: 'contrast-ratio', selector: 'p.low-contrast',
+        en: 'Contrast is 2.27:1 against tinted background (WCAG AA requires 4.5:1).',
+        zh: '浅色背景上文字对比度仅 2.27:1（WCAG AA 要求 ≥ 4.5:1）。',
+        before: '.low-contrast { color: rgb(156, 163, 175); }',
+        after: '.low-contrast { color: #334155; } /* strong AA contrast */'
+      },
+      {
+        id: 5, level: 'error', rule: 'keyboard-focus', selector: 'button.icon-only-bad',
+        en: 'Interactive control has no accessible name.',
+        zh: '图标按钮缺少文本或 aria-label 无障碍名称。',
+        before: '<button class="icon-only-bad"></button>',
+        after: '<button class="icon-only-good" aria-label="Open menu">Menu</button>'
+      },
+      {
+        id: 6, level: 'error', rule: 'keyboard-focus', selector: 'button',
+        en: 'Focused element has no visible outline or focus shadow.',
+        zh: 'Tab 聚焦到按钮后没有可见轮廓线或焦点阴影。',
+        before: 'button:focus { outline: none; }',
+        after: 'button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }'
+      },
+      {
+        id: 7, level: 'error', rule: 'keyboard-focus', selector: 'button.icon-only-bad',
+        en: 'Second icon-only control also suppresses focus ring.',
+        zh: '第二个图标按钮同样移除了焦点环。',
+        before: '.icon-only-bad:focus { outline: none; box-shadow: none; }',
+        after: ':focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }'
+      },
+      {
+        id: 8, level: 'warn', rule: 'reduced-motion', selector: 'span.spin-badge',
+        en: 'Animation "pulse" (1200ms) still runs under prefers-reduced-motion: reduce.',
+        zh: '开启减弱动态效果后，“pulse” 动画（1200ms）仍在运行。',
+        before: '.spin-badge { animation: pulse 1.2s infinite; }',
+        after: '@media (prefers-reduced-motion: reduce) {\n  .spin-badge { animation: none; }\n}'
+      }
+    ];
+
+    const SNIPPETS = {
+      cli: `# Reproduce the 8 findings above\nnpx github:qiaoxun08/ui-preflight demo --out ./preflight\n\n# Audit your own dev server across 4 viewports\nnpx github:qiaoxun08/ui-preflight check http://127.0.0.1:4173 \\\n  --viewports 320,390,768,1440 \\\n  --out ./preflight \\\n  --annotate \\\n  --strict`,
+      mcp: `{\n  "mcpServers": {\n    "ui-preflight": {\n      "command": "npx",\n      "args": ["-y", "github:qiaoxun08/ui-preflight", "mcp"]\n    }\n  }\n}`,
+      prompt: `Run preflight_check on dist/index.html at [320, 390, 768, 1440].\nFix every error without removing clipped decorative backgrounds,\nthen re-run preflight_check until ok is true.`
+    };
+
+    const I18N = {
+      en: {
+        navSetup: 'Install & MCP',
+        kicker: 'Browser QA & stdio MCP',
+        title: 'Inspect real Chromium findings before you ship.',
+        lead: 'Toggle between the broken and fixed fixture below, click any finding to inspect the exact CSS fix, and copy the CLI or MCP configuration directly.',
+        ctaInspect: 'Explore 8 real findings',
+        ctaBroken: 'Open broken.html ↗',
+        ctaClean: 'Open clean.html ↗',
+        inspHeading: 'Before / After Inspector (390px)',
+        modeBroken: 'Broken · 6 errors, 2 warnings',
+        modeClean: 'Clean · 0 errors, exit 0',
+        cleanTitle: 'PASS · 0 errors · 0 warnings · exit code 0',
+        cleanBody: 'The exact same clipped blue decorative hero glow stays in place. ui-preflight checks ancestor overflow clipping so visual art never triggers false positives.',
+        cleanDiffTitle: 'What changed between broken.html and clean.html',
+        setupHeading: 'Copy CLI, MCP config, or Agent prompt',
+        copy: 'Copy snippet',
+        copied: 'Copied',
+        reportHeading: 'Generated offline report.html',
+        reportLead: 'Passing --out emits report.html, report.md, report.json, and annotated PNGs. Duplicate findings across viewports are merged into one row.',
+        langBtn: '中文'
+      },
+      zh: {
+        navSetup: '安装与 MCP',
+        kicker: '真实浏览器 QA 与 stdio MCP',
+        title: '上线前先在浏览器里把 6 类高频问题查出来。',
+        lead: '下方可切换对比 broken 与 clean 样例，点击任意一条问题查看实测原因与 CSS 修复建议，并一键复制 CLI 或 MCP 配置。',
+        ctaInspect: '查看 8 条真实发现',
+        ctaBroken: '打开 broken.html ↗',
+        ctaClean: '打开 clean.html ↗',
+        inspHeading: '修复前后对照检视（390px）',
+        modeBroken: '问题样例 · 6 error / 2 warn',
+        modeClean: '通过样例 · 0 error / exit 0',
+        cleanTitle: 'PASS · 0 errors · 0 warnings · 退出码 0',
+        cleanBody: '同一段被正常裁切的蓝色背景光晕仍保留在页面中；ui-preflight 会检查祖先裁切状态，不制造误报。',
+        cleanDiffTitle: 'broken.html 到 clean.html 的关键改动',
+        setupHeading: '一键复制 CLI、MCP 配置或提示词',
+        copy: '复制片段',
+        copied: '已复制',
+        reportHeading: '生成的离线 report.html 预览',
+        reportLead: '传入 --out 会同时生成 report.html、report.md、report.json 与标注截图；跨视口重复发现自动合并。',
+        langBtn: 'EN'
+      }
+    };
+
+    let lang = 'en';
+    let selectedId = 1;
+    let activeTab = 'cli';
+
+    function renderFindings() {
+      const list = document.getElementById('finding-list');
+      list.innerHTML = '';
+      for (const f of FINDINGS) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'finding-btn';
+        btn.setAttribute('aria-pressed', String(f.id === selectedId));
+        btn.innerHTML = `<span class="badge ${f.level === 'error' ? 'badge-err' : 'badge-warn'}">#${f.id} ${f.level}</span>
+          <span class="finding-meta"><div class="finding-title">${f.rule} · <code>${f.selector}</code></div>
+          <div class="finding-sub">${lang === 'zh' ? f.zh : f.en}</div></span>`;
+        btn.addEventListener('click', () => {
+          selectedId = f.id;
+          renderFindings();
+          renderDetail();
+        });
+        list.appendChild(btn);
+      }
+    }
+
+    function renderDetail() {
+      const f = FINDINGS.find((x) => x.id === selectedId) || FINDINGS[0];
+      const card = document.getElementById('detail-card');
+      const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      card.innerHTML = `<h3>#${f.id} ${f.rule} — <code>${f.selector}</code></h3>
+        <p>${lang === 'zh' ? f.zh : f.en}</p>
+        <pre>- ${esc(f.before.replace(/\n/g, '\n- '))}\n+ ${esc(f.after.replace(/\n/g, '\n+ '))}</pre>`;
+    }
+
+    function setMode(mode) {
+      const broken = mode === 'broken';
+      document.getElementById('mode-broken').setAttribute('aria-pressed', String(broken));
+      document.getElementById('mode-clean').setAttribute('aria-pressed', String(!broken));
+      document.getElementById('broken-pane').hidden = !broken;
+      document.getElementById('clean-pane').hidden = broken;
+      document.getElementById('preview-file').textContent = broken ? 'examples/broken.html' : 'examples/clean.html';
+      const badge = document.getElementById('preview-badge');
+      badge.textContent = broken ? 'exit 1' : 'exit 0';
+      badge.className = 'badge ' + (broken ? 'badge-err' : 'badge-ok');
+      const img = document.getElementById('preview-img');
+      img.src = broken ? './assets/annotated-broken.png' : './assets/clean-preview.png';
+      img.alt = broken
+        ? 'Annotated mobile screenshot showing six UI issues caught at 390px'
+        : 'Clean mobile fixture keeping the same clipped blue hero glow with zero issues';
+    }
+
+    function renderSnippet() {
+      document.getElementById('snippet-box').textContent = SNIPPETS[activeTab];
+      document.querySelectorAll('.tab').forEach((t) => {
+        t.setAttribute('aria-selected', String(t.dataset.tab === activeTab));
+      });
+    }
+
+    function applyLang() {
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      const dict = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = dict[el.dataset.i18n];
+      });
+      document.getElementById('lang-btn').textContent = dict.langBtn;
+      renderFindings();
+      renderDetail();
+    }
+
+    document.getElementById('mode-broken').addEventListener('click', () => setMode('broken'));
+    document.getElementById('mode-clean').addEventListener('click', () => setMode('clean'));
+    document.getElementById('lang-btn').addEventListener('click', () => {
+      lang = lang === 'en' ? 'zh' : 'en';
+      applyLang();
+    });
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.addEventListener('click', () => {
+        activeTab = t.dataset.tab;
+        renderSnippet();
+      });
+    });
+    document.getElementById('copy-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('copy-btn');
+      try {
+        await navigator.clipboard.writeText(SNIPPETS[activeTab]);
+      } catch {
+        // Fallback ignored in restricted file:// contexts.
+      }
+      btn.textContent = I18N[lang].copied;
+      setTimeout(() => { btn.textContent = I18N[lang].copy; }, 1400);
+    });
+
+    applyLang();
+    renderSnippet();
+  </script>
+</body>
+</html>

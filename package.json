@@ -16,6 +16,8 @@
     "examples",
     "assets",
     "docs",
+    "glama.json",
+    "server.json",
     "SKILL.md",
     "ARCHITECTURE.md",
     "README.md",

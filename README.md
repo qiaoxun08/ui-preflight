@@ -1,6 +1,6 @@
-[![ui-preflight — Real-browser UI QA CLI and stdio MCP server](assets/cover.png)](#run-it-locally)
+[![ui-preflight — Real-browser UI QA CLI and stdio MCP server](assets/cover.png)](https://qiaoxun08.github.io/ui-preflight/)
 
-[Run it locally](#run-it-locally) · [MCP setup](#use-as-an-mcp-server) · [Sample report](docs/sample-report.md) · [Agent Skill](SKILL.md) · [简体中文](README_CN.md)
+[Interactive inspector](https://qiaoxun08.github.io/ui-preflight/) · [Run it locally](#run-it-locally) · [MCP setup](#use-as-an-mcp-server) · [Sample report](docs/sample-report.md) · [Agent Skill](SKILL.md) · [简体中文](README_CN.md)
 
 Check a rendered page in real Chromium before shipping. It flags mobile overflow (ignoring clipped background art), clipped CJK/bilingual labels, sticky headers covering `#anchor` targets, failing WCAG contrast, missing accessible names or focus rings, and animations running under `prefers-reduced-motion: reduce`.
 
