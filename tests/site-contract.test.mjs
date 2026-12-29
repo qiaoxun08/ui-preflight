@@ -51,5 +51,8 @@ test('site includes restrained back-link to xunqiao.xyz with safe local preview 
   assert.match(html, /navHome:\s*'← 寻桥'/);
   assert.match(html, /#home-link\s*\{[^}]*white-space:\s*nowrap;/);
   assert.match(html, /\(location\.hostname === '127\.0\.0\.1' \|\| location\.hostname === 'localhost'\) && location\.port === '4191'/);
-  assert.match(html, /homeLink\.href = isLocalBundle \? 'http:\/\/127\.0\.0\.1:3010\/' : 'https:\/\/xunqiao\.xyz\/'/);
+  assert.match(html, /const homeBase = isLocalBundle \? 'http:\/\/127\.0\.0\.1:3010' : 'https:\/\/xunqiao\.xyz';/);
+  assert.match(html, /fromParam === 'projects'/);
+  assert.match(html, /homeLink\.href = `\$\{homeBase\}\$\{fromParam === 'projects' \? '\/projects' : '\/'\}`;/);
+  assert.match(html, /window\.history\.back\(\)/);
 });
