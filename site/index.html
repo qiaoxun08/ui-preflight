@@ -6,6 +6,7 @@
   <title>ui-preflight · Interactive Inspector</title>
   <style>
     :root {
+      --header-offset: 72px;
       --bg: #f6f8fc;
       --surface: #ffffff;
       --ink: #0f172a;
@@ -23,7 +24,10 @@
       --code-ink: #e6edf3;
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-offset) + 16px);
+    }
     body {
       margin: 0;
       font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -95,7 +99,8 @@
     }
     .lead { max-width: 66ch; color: var(--muted); font-size: 1.06rem; margin: 0 0 22px; }
     .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 32px; }
-    section { margin-top: 32px; scroll-margin-top: 120px; }
+    main[id], section[id], .panel[id] { scroll-margin-top: calc(var(--header-offset) + 16px); }
+    section { margin-top: 32px; }
     .panel {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -137,7 +142,22 @@
       flex-wrap: wrap;
       font: 600 13px/1.3 ui-monospace, Menlo, monospace;
     }
+    .preview-stage { position: relative; }
     .preview-box img { display: block; width: 100%; height: auto; }
+    .evidence-ring {
+      position: absolute;
+      pointer-events: none;
+      border: 3px solid var(--accent);
+      border-radius: 6px;
+      background: rgba(29, 78, 216, 0.12);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 6px rgba(29, 78, 216, 0.22);
+      transition: top 180ms ease, left 180ms ease, width 180ms ease, height 180ms ease;
+    }
+    .evidence-ring.is-warn {
+      border-color: var(--warn);
+      background: rgba(146, 64, 14, 0.12);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 6px rgba(146, 64, 14, 0.22);
+    }
     .badge {
       display: inline-block;
       padding: 2px 8px;
@@ -148,6 +168,7 @@
     .badge-warn { background: var(--warn-soft); color: var(--warn); }
     .badge-ok { background: var(--ok-soft); color: var(--ok); }
     .finding-list { display: flex; flex-direction: column; gap: 8px; }
+    .finding-item { display: flex; flex-direction: column; gap: 0; min-width: 0; }
     .finding-btn {
       width: 100%;
       text-align: left;
@@ -170,6 +191,29 @@
     .finding-meta { min-width: 0; flex: 1; }
     .finding-title { font-weight: 700; font-size: 14px; }
     .finding-sub { color: var(--muted); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+    .inline-detail {
+      display: none;
+      margin-top: 6px;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .inline-detail h4 { margin: 0 0 6px; font-size: 0.95rem; overflow-wrap: anywhere; }
+    .inline-detail p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+    .copy-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .copy-status {
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
     .detail-card {
       margin-top: 16px;
       border: 1px solid var(--line);
@@ -235,9 +279,8 @@
     }
     @media (max-width: 860px) {
       .grid { grid-template-columns: minmax(0, 1fr); }
-    }
-    @media (max-width: 600px) {
-      section { scroll-margin-top: 176px; }
+      #detail-card { display: none; }
+      .inline-detail:not([hidden]) { display: block; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -282,7 +325,10 @@
             <span id="preview-file">examples/broken.html</span>
             <span id="preview-badge" class="badge badge-err">exit 1</span>
           </div>
-          <img id="preview-img" src="./assets/annotated-broken.png" alt="Annotated mobile screenshot showing six UI issues caught at 390px">
+          <div class="preview-stage" style="position:relative;">
+            <img id="preview-img" src="./assets/annotated-broken.png" alt="Annotated mobile screenshot showing six UI issues caught at 390px">
+            <div id="evidence-ring" class="evidence-ring" aria-hidden="true"></div>
+          </div>
         </div>
 
         <div id="right-pane">
@@ -317,14 +363,17 @@
     <section id="setup" class="panel" aria-labelledby="setup-heading">
       <div class="toolbar">
         <h2 id="setup-heading" style="margin:0;font-size:1.25rem;" data-i18n="setupHeading">Copy CLI, MCP config, or Agent prompt</h2>
-        <button class="btn" id="copy-btn" type="button" data-i18n="copy">Copy snippet</button>
+        <div class="copy-group">
+          <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+          <button class="btn" id="copy-btn" type="button" data-i18n="copy">Copy snippet</button>
+        </div>
       </div>
       <div class="tabs" role="tablist" aria-label="Setup snippets">
         <button class="tab" type="button" role="tab" aria-selected="true" data-tab="cli">CLI</button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-tab="mcp">MCP JSON</button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-tab="prompt">Agent Prompt</button>
       </div>
-      <pre id="snippet-box"></pre>
+      <pre id="snippet-box" tabindex="-1"></pre>
     </section>
 
     <section class="panel" aria-labelledby="report-heading">
@@ -346,56 +395,64 @@
         en: 'Element extends 130px past viewport right edge.',
         zh: '按钮右侧超出 390px 视口 130px。',
         before: '.actions { display: flex; flex-wrap: nowrap; }\n.actions button { min-width: 260px; }',
-        after: '.actions { display: flex; flex-wrap: wrap; gap: 10px; }\n.actions button { min-width: 0; max-width: 100%; }'
+        after: '.actions { display: flex; flex-wrap: wrap; gap: 10px; }\n.actions button { min-width: 0; max-width: 100%; }',
+        ring: { left: '70.3%', top: '35.6%', width: '29.2%', height: '7.4%' }
       },
       {
         id: 2, level: 'warn', rule: 'text-truncation', selector: 'button.clipped-btn',
         en: 'Label "立即导出完整报表" is clipped (116x38 inside 100x38).',
         zh: '中文标签“立即导出完整报表”被固定宽度截断（116x38 / 100x38）。',
         before: '.clipped-btn { width: 100px; overflow: hidden; white-space: nowrap; }',
-        after: '.clipped-btn { width: auto; min-width: max-content; padding: 8px 14px; }'
+        after: '.clipped-btn { width: auto; min-width: max-content; padding: 8px 14px; }',
+        ring: { left: '4.1%', top: '46.2%', width: '26.9%', height: '6.9%' }
       },
       {
         id: 3, level: 'error', rule: 'anchor-occlusion', selector: '#pricing',
         en: 'Sticky element "header" covers top 59px of anchor #pricing.',
         zh: '吸顶导航 header 遮挡了锚点 #pricing 顶部 59px。',
         before: '#pricing { padding-top: 16px; }',
-        after: '#pricing { scroll-margin-top: 70px; padding-top: 16px; }'
+        after: '#pricing { scroll-margin-top: 70px; padding-top: 16px; }',
+        ring: { left: '0.5%', top: '0.3%', width: '99.0%', height: '8.4%' }
       },
       {
         id: 4, level: 'error', rule: 'contrast-ratio', selector: 'p.low-contrast',
         en: 'Contrast is 2.27:1 against tinted background (WCAG AA requires 4.5:1).',
         zh: '浅色背景上文字对比度仅 2.27:1（WCAG AA 要求 ≥ 4.5:1）。',
         before: '.low-contrast { color: rgb(156, 163, 175); }',
-        after: '.low-contrast { color: #334155; } /* strong AA contrast */'
+        after: '.low-contrast { color: #334155; } /* strong AA contrast */',
+        ring: { left: '4.1%', top: '20.9%', width: '91.6%', height: '7.6%' }
       },
       {
         id: 5, level: 'error', rule: 'keyboard-focus', selector: 'button.icon-only-bad',
         en: 'Interactive control has no accessible name.',
         zh: '图标按钮缺少文本或 aria-label 无障碍名称。',
         before: '<button class="icon-only-bad"></button>',
-        after: '<button class="icon-only-good" aria-label="Open menu">Menu</button>'
+        after: '<button class="icon-only-good" aria-label="Open menu">Menu</button>',
+        ring: { left: '34.9%', top: '46.2%', width: '10.8%', height: '6.9%' }
       },
       {
         id: 6, level: 'error', rule: 'keyboard-focus', selector: 'button',
         en: 'Focused element has no visible outline or focus shadow.',
         zh: 'Tab 聚焦到按钮后没有可见轮廓线或焦点阴影。',
         before: 'button:focus { outline: none; }',
-        after: 'button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }'
+        after: 'button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }',
+        ring: { left: '4.1%', top: '35.6%', width: '63.3%', height: '7.4%' }
       },
       {
         id: 7, level: 'error', rule: 'keyboard-focus', selector: 'button.icon-only-bad',
         en: 'Second icon-only control also suppresses focus ring.',
         zh: '第二个图标按钮同样移除了焦点环。',
         before: '.icon-only-bad:focus { outline: none; box-shadow: none; }',
-        after: ':focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }'
+        after: ':focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }',
+        ring: { left: '34.9%', top: '46.2%', width: '10.8%', height: '6.9%' }
       },
       {
         id: 8, level: 'warn', rule: 'reduced-motion', selector: 'span.spin-badge',
         en: 'Animation "pulse" (1200ms) still runs under prefers-reduced-motion: reduce.',
         zh: '开启减弱动态效果后，“pulse” 动画（1200ms）仍在运行。',
         before: '.spin-badge { animation: pulse 1.2s infinite; }',
-        after: '@media (prefers-reduced-motion: reduce) {\n  .spin-badge { animation: none; }\n}'
+        after: '@media (prefers-reduced-motion: reduce) {\n  .spin-badge { animation: none; }\n}',
+        ring: { left: '49.7%', top: '47.1%', width: '13.4%', height: '5.3%' }
       }
     ];
 
@@ -423,6 +480,8 @@
         setupHeading: 'Copy CLI, MCP config, or Agent prompt',
         copy: 'Copy snippet',
         copied: 'Copied',
+        manualCopy: 'Select & copy',
+        copyBlocked: 'Clipboard blocked — text selected, press Ctrl/Cmd+C',
         reportHeading: 'Generated offline report.html',
         reportLead: 'Passing --out emits report.html, report.md, report.json, and annotated PNGs. Duplicate findings across viewports are merged into one row.',
         langBtn: '中文'
@@ -444,46 +503,152 @@
         setupHeading: '一键复制 CLI、MCP 配置或提示词',
         copy: '复制片段',
         copied: '已复制',
+        manualCopy: '手动复制',
+        copyBlocked: '无法自动写入剪贴板，已选中内容，请手动复制',
         reportHeading: '生成的离线 report.html 预览',
         reportLead: '传入 --out 会同时生成 report.html、report.md、report.json 与标注截图；跨视口重复发现自动合并。',
         langBtn: 'EN'
       }
     };
 
-    let lang = 'en';
+    const langParam = new URLSearchParams(location.search).get('lang');
+    let lang = (langParam === 'zh' || langParam === 'en')
+      ? langParam
+      : ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
     let selectedId = 1;
+    let activeMode = 'broken';
     let activeTab = 'cli';
+    let copyResetTimer = null;
+    const findingNodes = new Map();
 
-    function renderFindings() {
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    function syncHeaderOffset() {
+      const header = document.querySelector('header');
+      if (!header) return;
+      const height = Math.ceil(header.getBoundingClientRect().height);
+      if (height > 0) {
+        document.documentElement.style.setProperty('--header-offset', `${height}px`);
+      }
+    }
+
+    function ensureHashVisible() {
+      if (!location.hash) return;
+      const header = document.querySelector('header');
+      if (!header) return;
+      const headerBottom = header.getBoundingClientRect().bottom;
+      if (location.hash === '#top') {
+        const h1 = document.querySelector('h1');
+        if (h1 && h1.getBoundingClientRect().top < headerBottom) {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+        return;
+      }
+      const target = document.getElementById(location.hash.slice(1));
+      if (target && target.getBoundingClientRect().top < headerBottom) {
+        target.scrollIntoView({ block: 'start', behavior: 'auto' });
+      }
+    }
+
+    function clearCopyFeedback() {
+      if (copyResetTimer) {
+        clearTimeout(copyResetTimer);
+        copyResetTimer = null;
+      }
+      const btn = document.getElementById('copy-btn');
+      const status = document.getElementById('copy-status');
+      if (btn) btn.textContent = I18N[lang].copy;
+      if (status) status.textContent = '';
+    }
+
+    function detailHtml(f, headingTag) {
+      return `<${headingTag}>#${f.id} ${f.rule} — <code>${f.selector}</code></${headingTag}>
+        <p>${lang === 'zh' ? f.zh : f.en}</p>
+        <pre>- ${esc(f.before.replace(/\n/g, '\n- '))}\n+ ${esc(f.after.replace(/\n/g, '\n+ '))}</pre>`;
+    }
+
+    function ensureFindingsInitialized() {
+      if (findingNodes.size > 0) return;
       const list = document.getElementById('finding-list');
-      list.innerHTML = '';
       for (const f of FINDINGS) {
+        const item = document.createElement('div');
+        item.className = 'finding-item';
+
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'finding-btn';
-        btn.setAttribute('aria-pressed', String(f.id === selectedId));
-        btn.innerHTML = `<span class="badge ${f.level === 'error' ? 'badge-err' : 'badge-warn'}">#${f.id} ${f.level}</span>
-          <span class="finding-meta"><div class="finding-title">${f.rule} · <code>${f.selector}</code></div>
-          <div class="finding-sub">${lang === 'zh' ? f.zh : f.en}</div></span>`;
+        btn.dataset.findingId = String(f.id);
+        btn.setAttribute('aria-controls', `inline-detail-${f.id}`);
+
+        const badge = document.createElement('span');
+        badge.className = `badge ${f.level === 'error' ? 'badge-err' : 'badge-warn'}`;
+        badge.textContent = `#${f.id} ${f.level}`;
+
+        const meta = document.createElement('span');
+        meta.className = 'finding-meta';
+        const title = document.createElement('div');
+        title.className = 'finding-title';
+        title.innerHTML = `${f.rule} · <code>${f.selector}</code>`;
+        const sub = document.createElement('div');
+        sub.className = 'finding-sub';
+        meta.append(title, sub);
+        btn.append(badge, meta);
+
+        const inlineDetail = document.createElement('div');
+        inlineDetail.className = 'inline-detail';
+        inlineDetail.id = `inline-detail-${f.id}`;
+        inlineDetail.setAttribute('aria-live', 'polite');
+
         btn.addEventListener('click', () => {
           selectedId = f.id;
           renderFindings();
           renderDetail();
+          renderEvidenceRing();
         });
-        list.appendChild(btn);
+
+        item.append(btn, inlineDetail);
+        list.appendChild(item);
+        findingNodes.set(f.id, { item, btn, sub, inlineDetail, finding: f });
+      }
+    }
+
+    function renderFindings() {
+      ensureFindingsInitialized();
+      for (const [id, entry] of findingNodes.entries()) {
+        const selected = id === selectedId;
+        const { btn, sub, inlineDetail, finding } = entry;
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.setAttribute('aria-expanded', String(selected));
+        sub.textContent = lang === 'zh' ? finding.zh : finding.en;
+        inlineDetail.hidden = !selected;
+        if (selected) {
+          inlineDetail.innerHTML = detailHtml(finding, 'h4');
+        }
       }
     }
 
     function renderDetail() {
       const f = FINDINGS.find((x) => x.id === selectedId) || FINDINGS[0];
-      const card = document.getElementById('detail-card');
-      const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-      card.innerHTML = `<h3>#${f.id} ${f.rule} — <code>${f.selector}</code></h3>
-        <p>${lang === 'zh' ? f.zh : f.en}</p>
-        <pre>- ${esc(f.before.replace(/\n/g, '\n- '))}\n+ ${esc(f.after.replace(/\n/g, '\n+ '))}</pre>`;
+      document.getElementById('detail-card').innerHTML = detailHtml(f, 'h3');
+    }
+
+    function renderEvidenceRing() {
+      const ring = document.getElementById('evidence-ring');
+      const f = FINDINGS.find((x) => x.id === selectedId) || FINDINGS[0];
+      if (activeMode !== 'broken' || !f || !f.ring) {
+        ring.hidden = true;
+        return;
+      }
+      ring.hidden = false;
+      ring.className = `evidence-ring${f.level === 'warn' ? ' is-warn' : ''}`;
+      ring.style.left = f.ring.left;
+      ring.style.top = f.ring.top;
+      ring.style.width = f.ring.width;
+      ring.style.height = f.ring.height;
     }
 
     function setMode(mode) {
+      activeMode = mode;
       const broken = mode === 'broken';
       document.getElementById('mode-broken').setAttribute('aria-pressed', String(broken));
       document.getElementById('mode-clean').setAttribute('aria-pressed', String(!broken));
@@ -498,6 +663,7 @@
       img.alt = broken
         ? 'Annotated mobile screenshot showing six UI issues caught at 390px'
         : 'Clean mobile fixture keeping the same clipped blue hero glow with zero issues';
+      renderEvidenceRing();
     }
 
     function renderSnippet() {
@@ -514,8 +680,11 @@
         el.textContent = dict[el.dataset.i18n];
       });
       document.getElementById('lang-btn').textContent = dict.langBtn;
+      clearCopyFeedback();
       renderFindings();
       renderDetail();
+      renderEvidenceRing();
+      syncHeaderOffset();
     }
 
     document.getElementById('mode-broken').addEventListener('click', () => setMode('broken'));
@@ -527,22 +696,60 @@
     document.querySelectorAll('.tab').forEach((t) => {
       t.addEventListener('click', () => {
         activeTab = t.dataset.tab;
+        clearCopyFeedback();
         renderSnippet();
       });
     });
     document.getElementById('copy-btn').addEventListener('click', async () => {
       const btn = document.getElementById('copy-btn');
-      try {
-        await navigator.clipboard.writeText(SNIPPETS[activeTab]);
-      } catch {
-        // Fallback ignored in restricted file:// contexts.
+      const status = document.getElementById('copy-status');
+      const pre = document.getElementById('snippet-box');
+      const dict = I18N[lang];
+      if (copyResetTimer) {
+        clearTimeout(copyResetTimer);
+        copyResetTimer = null;
       }
-      btn.textContent = I18N[lang].copied;
-      setTimeout(() => { btn.textContent = I18N[lang].copy; }, 1400);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(SNIPPETS[activeTab]);
+          btn.textContent = dict.copied;
+          status.textContent = '';
+          copyResetTimer = setTimeout(() => {
+            btn.textContent = I18N[lang].copy;
+            copyResetTimer = null;
+          }, 1600);
+          return;
+        } catch {}
+      }
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      pre.focus({ preventScroll: true });
+      btn.textContent = dict.manualCopy;
+      status.textContent = dict.copyBlocked;
     });
 
     applyLang();
     renderSnippet();
+    syncHeaderOffset();
+    ensureHashVisible();
+    window.addEventListener('resize', syncHeaderOffset);
+    window.addEventListener('hashchange', () => {
+      syncHeaderOffset();
+      ensureHashVisible();
+    });
+    window.addEventListener('load', () => {
+      syncHeaderOffset();
+      ensureHashVisible();
+    });
+    if (window.ResizeObserver) {
+      const header = document.querySelector('header');
+      if (header) new ResizeObserver(syncHeaderOffset).observe(header);
+    }
   </script>
 </body>
 </html>
