@@ -15,6 +15,14 @@ function displayTarget(rawUrl) {
   return rawUrl;
 }
 
+function escapeMarkdownCell(text) {
+  return String(text ?? '')
+    .replaceAll('\\', '\\\\')
+    .replaceAll('`', '\\`')
+    .replaceAll('|', '\\|')
+    .replace(/\r?\n/g, '<br>');
+}
+
 function escapeHtml(text) {
   return String(text ?? '')
     .replaceAll('&', '&amp;')
@@ -66,7 +74,7 @@ export function formatMarkdown(report) {
   lines.push('| # | Level | Width | Rule | Selector | Finding | Fix Hint |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- |');
   report.findings.forEach((f, idx) => {
-    lines.push(`| ${idx + 1} | ${f.level} | ${viewportLabel(f)} | \`${f.rule}\` | \`${f.selector}\` | ${f.message} | ${f.fixHint} |`);
+    lines.push(`| ${idx + 1} | ${escapeMarkdownCell(f.level)} | ${escapeMarkdownCell(viewportLabel(f))} | \`${escapeMarkdownCell(f.rule)}\` | \`${escapeMarkdownCell(f.selector)}\` | ${escapeMarkdownCell(f.message)} | ${escapeMarkdownCell(f.fixHint)} |`);
   });
   return lines.join('\n');
 }

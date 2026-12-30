@@ -1,44 +1,125 @@
 /**
  * Pure WCAG 2.1 color parsing, alpha compositing, and contrast math.
  */
+const NAMED_COLORS = {
+  black: [0, 0, 0], silver: [192, 192, 192], gray: [128, 128, 128], grey: [128, 128, 128],
+  white: [255, 255, 255], maroon: [128, 0, 0], red: [255, 0, 0], purple: [128, 0, 128],
+  fuchsia: [255, 0, 255], magenta: [255, 0, 255], green: [0, 128, 0], lime: [0, 255, 0],
+  olive: [128, 128, 0], yellow: [255, 255, 0], navy: [0, 0, 128], blue: [0, 0, 255],
+  teal: [0, 128, 128], aqua: [0, 255, 255], cyan: [0, 255, 255], orange: [255, 165, 0],
+  pink: [255, 192, 203], brown: [165, 42, 42], gold: [255, 215, 0], ivory: [255, 255, 240],
+  snow: [255, 250, 250], tomato: [255, 99, 71], salmon: [250, 128, 114], coral: [255, 127, 80],
+  crimson: [220, 20, 60], firebrick: [178, 34, 34], darkred: [139, 0, 0], lightcoral: [240, 128, 128],
+  darkgreen: [0, 100, 0], forestgreen: [34, 139, 34], seagreen: [46, 139, 87], springgreen: [0, 255, 127],
+  mediumseagreen: [60, 179, 113], lightseagreen: [32, 178, 170], darkcyan: [0, 139, 139],
+  lightblue: [173, 216, 230], skyblue: [135, 206, 235], steelblue: [70, 130, 180], royalblue: [65, 105, 225],
+  dodgerblue: [30, 144, 255], deepskyblue: [0, 191, 255], midnightblue: [25, 25, 112],
+  slateblue: [106, 90, 205], mediumpurple: [147, 112, 219], indigo: [75, 0, 130],
+  darkviolet: [148, 0, 211], orchid: [218, 112, 214], plum: [221, 160, 221], thistle: [216, 191, 216],
+  tan: [210, 180, 140], chocolate: [210, 105, 30], peru: [205, 133, 63], sandybrown: [244, 164, 96],
+  darkorange: [255, 140, 0], orange: [255, 165, 0], khaki: [240, 230, 140], beige: [245, 245, 220],
+};
+
+function clamp(value, min = 0, max = 255) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function alphaValue(raw, fallback = 1) {
+  if (raw === undefined || raw === '') return fallback;
+  const value = raw.endsWith('%') ? Number(raw.slice(0, -1)) / 100 : Number(raw);
+  return Number.isFinite(value) ? clamp(value, 0, 1) : fallback;
+}
+
+function rgbResult(r, g, b, a = 1) {
+  return { r: clamp(Math.round(r)), g: clamp(Math.round(g)), b: clamp(Math.round(b)), a: clamp(a, 0, 1) };
+}
+
+function parseRgbChannels(body) {
+  const normalized = body.replaceAll(',', ' ').replace(/\//g, ' / ').trim();
+  const [channels, alpha] = normalized.split('/').map((part) => part.trim());
+  const values = channels.split(/\s+/).filter(Boolean);
+  if (values.length < 3) return null;
+  const convert = (value) => value.endsWith('%') ? Number(value.slice(0, -1)) * 2.55 : Number(value);
+  const [r, g, b] = values.slice(0, 3).map(convert);
+  if (![r, g, b].every(Number.isFinite)) return null;
+  const legacyAlpha = alpha === undefined && values.length >= 4 ? values[3] : alpha;
+  return rgbResult(r, g, b, alphaValue(legacyAlpha));
+}
+
+function hslToRgb(h, s, l) {
+  const hue = ((h % 360) + 360) % 360 / 360;
+  const saturation = clamp(s, 0, 1);
+  const lightness = clamp(l, 0, 1);
+  if (saturation === 0) return [lightness * 255, lightness * 255, lightness * 255];
+  const q = lightness < 0.5 ? lightness * (1 + saturation) : lightness + saturation - lightness * saturation;
+  const p = 2 * lightness - q;
+  const channel = (offset) => {
+    let t = hue + offset;
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [channel(1 / 3) * 255, channel(0) * 255, channel(-1 / 3) * 255];
+}
+
+function parseHsl(body) {
+  const normalized = body.replaceAll(',', ' ').replace(/\//g, ' / ').trim();
+  const [channels, alpha] = normalized.split('/').map((part) => part.trim());
+  const values = channels.split(/\s+/).filter(Boolean);
+  if (values.length < 3) return null;
+  const h = Number(values[0].replace(/deg$/, ''));
+  const s = Number(values[1].replace('%', '')) / 100;
+  const l = Number(values[2].replace('%', '')) / 100;
+  if (![h, s, l].every(Number.isFinite)) return null;
+  const [r, g, b] = hslToRgb(h, s, l);
+  return rgbResult(r, g, b, alphaValue(alpha));
+}
+
+function parseColorFunction(body) {
+  const values = body.replaceAll(',', ' ').replace(/\//g, ' / ').trim();
+  const [channels, alpha] = values.split('/').map((part) => part.trim());
+  const nums = channels.split(/\s+/).filter(Boolean).map(Number);
+  if (nums.length < 3 || !nums.slice(0, 3).every(Number.isFinite)) return null;
+  return rgbResult(nums[0] * 255, nums[1] * 255, nums[2] * 255, alphaValue(alpha));
+}
+
 export function parseCssColor(raw) {
   if (!raw || typeof raw !== 'string') return null;
   const s = raw.trim().toLowerCase();
   if (s === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
-
-  const rgb = s.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/);
-  if (rgb) {
-    let a = 1;
-    if (rgb[4] !== undefined) {
-      a = rgb[4].endsWith('%') ? Number(rgb[4].slice(0, -1)) / 100 : Number(rgb[4]);
-    }
-    return {
-      r: Math.max(0, Math.min(255, Number(rgb[1]))),
-      g: Math.max(0, Math.min(255, Number(rgb[2]))),
-      b: Math.max(0, Math.min(255, Number(rgb[3]))),
-      a: Math.max(0, Math.min(1, a)),
-    };
+  if (NAMED_COLORS[s]) {
+    const [r, g, b] = NAMED_COLORS[s];
+    return rgbResult(r, g, b, 1);
   }
+
+  const rgb = s.match(/^rgba?\(\s*([^)]+)\)$/);
+  if (rgb) return parseRgbChannels(rgb[1]);
+  const hsl = s.match(/^hsla?\(\s*([^)]+)\)$/);
+  if (hsl) return parseHsl(hsl[1]);
+  const color = s.match(/^color\(\s*(srgb|display-p3)\s+([^)]+)\)$/);
+  if (color) return parseColorFunction(color[2]);
 
   const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
   if (hex) {
     const h = hex[1];
     if (h.length === 3 || h.length === 4) {
-      return {
-        r: parseInt(h[0] + h[0], 16),
-        g: parseInt(h[1] + h[1], 16),
-        b: parseInt(h[2] + h[2], 16),
-        a: h.length === 4 ? parseInt(h[3] + h[3], 16) / 255 : 1,
-      };
+      return rgbResult(
+        parseInt(h[0] + h[0], 16),
+        parseInt(h[1] + h[1], 16),
+        parseInt(h[2] + h[2], 16),
+        h.length === 4 ? parseInt(h[3] + h[3], 16) / 255 : 1,
+      );
     }
-    return {
-      r: parseInt(h.slice(0, 2), 16),
-      g: parseInt(h.slice(2, 4), 16),
-      b: parseInt(h.slice(4, 6), 16),
-      a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1,
-    };
+    return rgbResult(
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16),
+      h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1,
+    );
   }
-
   return null;
 }
 
@@ -84,13 +165,16 @@ export function formatRatio(ratio) {
 }
 
 /**
- * Extracts the first parseable color stop from a CSS gradient backgroundImage.
+ * Extracts the most conservative parseable color stop from a CSS gradient.
  */
 export function extractGradientColor(backgroundImage) {
   if (!backgroundImage || typeof backgroundImage !== 'string' || backgroundImage === 'none') return null;
   if (!/gradient\(/i.test(backgroundImage)) return null;
-  const match = backgroundImage.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}\b/i);
-  return match ? parseCssColor(match[0]) : null;
+  const colors = [...backgroundImage.matchAll(/rgba?\([^)]+\)|hsla?\([^)]+\)|color\([^)]+\)|#[0-9a-f]{3,8}\b/gi)]
+    .map((match) => parseCssColor(match[0]))
+    .filter(Boolean);
+  if (!colors.length) return null;
+  return colors.reduce((worst, color) => relativeLuminance(color) < relativeLuminance(worst) ? color : worst);
 }
 
 export function meetsWcagAA(ratio, { fontSizePx = 16, fontWeight = 400 } = {}) {

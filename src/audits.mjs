@@ -30,15 +30,18 @@ async function auditHorizontalOverflow(page) {
     };
 
     const selectorFor = (el) => {
-      const id = el.id ? `#${el.id}` : '';
-      const cls = typeof el.className === 'string'
-        ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
-        : '';
-      return `${el.tagName.toLowerCase()}${id}${cls}`;
+      const path = [];
+      let node = el;
+      while (node && node.nodeType === 1 && node !== document.body) {
+        const tag = node.tagName.toLowerCase();
+        const siblings = node.parentElement ? Array.from(node.parentElement.children).filter((item) => item.tagName === node.tagName) : [];
+        path.unshift(`${tag}:nth-of-type(${Math.max(1, siblings.indexOf(node) + 1)})`);
+        node = node.parentElement;
+      }
+      return path.join(' > ');
     };
 
     const findings = [];
-    const seen = new Set();
     for (const el of document.querySelectorAll('body *')) {
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
@@ -50,8 +53,6 @@ async function auditHorizontalOverflow(page) {
       if (!overRight && !overLeft) continue;
 
       const sel = selectorFor(el);
-      if (seen.has(sel)) continue;
-      seen.add(sel);
 
       // Skip huge wrappers when a more specific child is also flagged unless page actually scrolls.
       if (!docOverflow && ['section', 'main', 'header', 'footer', 'div'].includes(el.tagName.toLowerCase())) continue;
@@ -66,7 +67,6 @@ async function auditHorizontalOverflow(page) {
         fixHint: 'Set min-width: 0 on flex/grid children, add flex-wrap: wrap on button rows, or clip decorative shapes.',
         rect: { x: r.x, y: r.y, width: r.width, height: r.height },
       });
-      if (findings.length >= 6) break;
     }
 
     if (docOverflow && findings.length === 0) {
@@ -87,11 +87,15 @@ async function auditHorizontalOverflow(page) {
 async function auditTextTruncation(page) {
   return page.evaluate(() => {
     const selectorFor = (el) => {
-      const id = el.id ? `#${el.id}` : '';
-      const cls = typeof el.className === 'string'
-        ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
-        : '';
-      return `${el.tagName.toLowerCase()}${id}${cls}`;
+      const path = [];
+      let node = el;
+      while (node && node.nodeType === 1 && node !== document.body) {
+        const tag = node.tagName.toLowerCase();
+        const siblings = node.parentElement ? Array.from(node.parentElement.children).filter((item) => item.tagName === node.tagName) : [];
+        path.unshift(`${tag}:nth-of-type(${Math.max(1, siblings.indexOf(node) + 1)})`);
+        node = node.parentElement;
+      }
+      return path.join(' > ');
     };
 
     const findings = [];
@@ -115,7 +119,6 @@ async function auditTextTruncation(page) {
         fixHint: 'Avoid fixed widths/heights on action labels; prefer padding and min-width so CJK and bilingual text fits.',
         rect: { x: r.x, y: r.y, width: r.width, height: r.height },
       });
-      if (findings.length >= 6) break;
     }
     return findings;
   });
@@ -123,9 +126,9 @@ async function auditTextTruncation(page) {
 
 async function auditAnchorOcclusion(page) {
   const candidates = await page.evaluate(() => {
+    const seen = new Set();
     const links = Array.from(document.querySelectorAll('a[href^="#"]'));
     const targets = [];
-    const seen = new Set();
     for (const link of links) {
       const href = link.getAttribute('href') || '';
       const id = href.slice(1);
@@ -133,7 +136,6 @@ async function auditAnchorOcclusion(page) {
       if (!document.getElementById(id)) continue;
       seen.add(id);
       targets.push(id);
-      if (targets.length >= 5) break;
     }
     return targets;
   });
@@ -189,15 +191,18 @@ async function auditAnchorOcclusion(page) {
 async function auditContrast(page) {
   const samples = await page.evaluate(() => {
     const selectorFor = (el) => {
-      const id = el.id ? `#${el.id}` : '';
-      const cls = typeof el.className === 'string'
-        ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
-        : '';
-      return `${el.tagName.toLowerCase()}${id}${cls}`;
+      const path = [];
+      let node = el;
+      while (node && node.nodeType === 1 && node !== document.body) {
+        const tag = node.tagName.toLowerCase();
+        const siblings = node.parentElement ? Array.from(node.parentElement.children).filter((item) => item.tagName === node.tagName) : [];
+        path.unshift(`${tag}:nth-of-type(${Math.max(1, siblings.indexOf(node) + 1)})`);
+        node = node.parentElement;
+      }
+      return path.join(' > ');
     };
 
     const out = [];
-    const seen = new Set();
     for (const el of document.querySelectorAll('h1, h2, h3, h4, p, a, button, label, li, span')) {
       const hasDirectText = Array.from(el.childNodes).some(
         (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0,
@@ -224,9 +229,6 @@ async function auditContrast(page) {
 
       const sel = selectorFor(el);
       const key = `${sel}|${cs.color}|${bgChain[0]?.color ?? bgChain[0]?.image ?? 'white'}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-
       out.push({
         selector: sel,
         text: el.textContent.trim().slice(0, 32),
@@ -236,7 +238,6 @@ async function auditContrast(page) {
         fontWeight: parseInt(cs.fontWeight, 10) || 400,
         rect: { x: r.x, y: r.y, width: r.width, height: r.height },
       });
-      if (out.length >= 60) break;
     }
     return out;
   });
@@ -274,7 +275,6 @@ async function auditContrast(page) {
         fixHint: `Adjust color ${item.fg} for stronger contrast against its effective background.`,
         rect: item.rect,
       });
-      if (findings.length >= 6) break;
     }
   }
   return findings;
@@ -285,34 +285,45 @@ async function auditKeyboardFocus(page) {
 
   const unnamed = await page.evaluate(() => {
     const out = [];
-    for (const el of document.querySelectorAll('button, a[href], input:not([type="hidden"])')) {
+    const accessibleName = (el) => {
+      const text = (el.innerText || el.textContent || '').trim();
+      const aria = (el.getAttribute('aria-label') || '').trim();
+      const title = (el.getAttribute('title') || '').trim();
+      const description = (el.getAttribute('aria-description') || '').trim();
+      const imgAlt = el.querySelector('img[alt]')?.getAttribute('alt')?.trim() || '';
+      const svgTitle = el.querySelector(':scope > title')?.textContent?.trim() || '';
+      const value = el instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(el.type)
+        ? (el.value || '').trim()
+        : '';
+      const labelledBy = (el.getAttribute('aria-labelledby') || '').trim();
+      const labelledByText = labelledBy
+        ? labelledBy.split(/\s+/).every((id) => {
+            const target = document.getElementById(id);
+            return Boolean(target && (target.textContent || target.getAttribute('aria-label') || '').trim());
+          })
+        : false;
+      const hasLabel = el.id ? Boolean(document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) : false;
+      const wrappedByLabel = Boolean(el.closest('label'));
+      return Boolean(text || aria || title || description || imgAlt || svgTitle || value || labelledByText || hasLabel || wrappedByLabel);
+    };
+
+    for (const el of document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"]')) {
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-
-      const text = (el.innerText || '').trim();
-      const aria = (el.getAttribute('aria-label') || '').trim();
-      const labelledBy = (el.getAttribute('aria-labelledby') || '').trim();
-      const title = (el.getAttribute('title') || '').trim();
-      const imgAlt = el.querySelector('img[alt]')?.getAttribute('alt')?.trim() || '';
-      const hasLabel = el.id ? Boolean(document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) : false;
-      const wrappedByLabel = Boolean(el.closest('label'));
-
-      if (!text && !aria && !labelledBy && !title && !imgAlt && !hasLabel && !wrappedByLabel) {
-        const cls = typeof el.className === 'string'
-          ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
-          : '';
-        out.push({
-          rule: 'keyboard-focus',
-          level: 'error',
-          selector: `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls}`,
-          message: 'Interactive control has no accessible name.',
-          fixHint: 'Add visible text or an aria-label attribute describing the action.',
-          rect: { x: r.x, y: r.y, width: r.width, height: r.height },
-        });
-      }
-      if (out.length >= 5) break;
+      if (accessibleName(el)) continue;
+      const cls = typeof el.className === 'string'
+        ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
+        : '';
+      out.push({
+        rule: 'keyboard-focus',
+        level: 'error',
+        selector: `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls}`,
+        message: 'Interactive control has no accessible name.',
+        fixHint: 'Add visible text or an aria-label attribute describing the action.',
+        rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+      });
     }
     return out;
   });
@@ -324,21 +335,29 @@ async function auditKeyboardFocus(page) {
     }
   });
 
+  const focusSelector = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
+  const focusableCount = await page.evaluate((selector) => document.querySelectorAll(selector).length, focusSelector);
   const visited = new Set();
-  for (let i = 0; i < 12; i += 1) {
+  const maxTabs = Math.max(focusableCount + 1, 12);
+  for (let i = 0; i < maxTabs; i += 1) {
     await page.keyboard.press('Tab');
     const state = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body || el === document.documentElement) return null;
       const cs = getComputedStyle(el);
       const r = el.getBoundingClientRect();
-      const cls = typeof el.className === 'string'
-        ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
-        : '';
-      const sel = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls}`;
+      const path = [];
+      let node = el;
+      while (node && node.nodeType === 1 && node !== document.body) {
+        const tag = node.tagName.toLowerCase();
+        const siblings = node.parentElement ? Array.from(node.parentElement.children).filter((item) => item.tagName === node.tagName) : [];
+        path.unshift(`${tag}:nth-of-type(${Math.max(1, siblings.indexOf(node) + 1)})`);
+        node = node.parentElement;
+      }
+      const sel = path.join(' > ');
       const outlineWidth = parseFloat(cs.outlineWidth) || 0;
-      const hasOutline = cs.outlineStyle !== 'none' && outlineWidth > 0 && cs.outlineColor !== 'rgba(0, 0, 0, 0)';
-      const hasShadow = cs.boxShadow && cs.boxShadow !== 'none';
+      const hasOutline = cs.outlineStyle !== 'none' && outlineWidth > 0 && !/transparent|rgba\(0,\s*0,\s*0,\s*0\)/i.test(cs.outlineColor);
+      const hasShadow = cs.boxShadow && cs.boxShadow !== 'none' && !/transparent|rgba\(0,\s*0,\s*0,\s*0\)/i.test(cs.boxShadow);
       return {
         sel,
         hasOutline,
@@ -369,33 +388,45 @@ async function auditReducedMotion(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const findings = await page.evaluate(() => {
     const out = [];
-    const seen = new Set();
+    const durationMs = (value) => String(value || '0s').split(',').reduce((max, raw) => {
+      const part = raw.trim();
+      const ms = part.endsWith('ms') ? parseFloat(part) : parseFloat(part) * 1000;
+      return Number.isFinite(ms) ? Math.max(max, ms) : max;
+    }, 0);
+    const selectorFor = (el) => {
+      const path = [];
+      let node = el;
+      while (node && node.nodeType === 1 && node !== document.body) {
+        const tag = node.tagName.toLowerCase();
+        const siblings = node.parentElement ? Array.from(node.parentElement.children).filter((item) => item.tagName === node.tagName) : [];
+        path.unshift(`${tag}:nth-of-type(${Math.max(1, siblings.indexOf(node) + 1)})`);
+        node = node.parentElement;
+      }
+      return path.join(' > ');
+    };
+
     for (const el of document.querySelectorAll('body *')) {
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-      if (!cs.animationName || cs.animationName === 'none') continue;
-      const rawDur = (cs.animationDuration || '0s').split(',')[0].trim();
-      const ms = rawDur.endsWith('ms') ? parseFloat(rawDur) : parseFloat(rawDur) * 1000;
-      if (!(ms > 100)) continue;
+      const animationMs = durationMs(cs.animationDuration);
+      const transitionMs = durationMs(cs.transitionDuration);
+      const runningAnimations = typeof el.getAnimations === 'function'
+        ? el.getAnimations().filter((animation) => animation.playState === 'running' && Number(animation.effect?.getTiming?.().duration || 0) > 100)
+        : [];
+      const hasAnimation = (cs.animationName && cs.animationName !== 'none' && animationMs > 100) || runningAnimations.length > 0;
+      const hasTransition = cs.transitionProperty && cs.transitionProperty !== 'none' && transitionMs > 100;
+      if (!hasAnimation && !hasTransition) continue;
 
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      const cls = typeof el.className === 'string'
-        ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
-        : '';
-      const sel = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls}`;
-      if (seen.has(sel)) continue;
-      seen.add(sel);
-
       out.push({
         rule: 'reduced-motion',
         level: 'warn',
-        selector: sel,
-        message: `Animation "${cs.animationName}" (${Math.round(ms)}ms) still runs under prefers-reduced-motion: reduce.`,
-        fixHint: 'Add @media (prefers-reduced-motion: reduce) { animation: none; } for this element.',
+        selector: selectorFor(el),
+        message: `Animation or transition still runs under prefers-reduced-motion: reduce (animation ${Math.round(animationMs)}ms, transition ${Math.round(transitionMs)}ms).`,
+        fixHint: 'Add a scoped @media (prefers-reduced-motion: reduce) override for animation and transition, and gate JavaScript motion.',
         rect: { x: r.x, y: r.y, width: r.width, height: r.height },
       });
-      if (out.length >= 4) break;
     }
     return out;
   });
@@ -417,6 +448,14 @@ export function deduplicateFindings(findings) {
   return [...byKey.values()];
 }
 
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms.`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 export async function runPreflight({
   url,
   viewports = [320, 390, 768, 1440],
@@ -425,13 +464,18 @@ export async function runPreflight({
   rules = null,
 }) {
   const started = performance.now();
+  if (!Array.isArray(viewports) || viewports.length === 0) {
+    throw new Error('At least one viewport is required.');
+  }
+  const normalizedViewports = [...new Set(viewports.map((value) => Number(value)))];
+  if (normalizedViewports.some((value) => !Number.isInteger(value) || value < 240 || value > 10_000)) {
+    throw new Error('Viewports must be integer widths between 240 and 10000.');
+  }
   const targetUrl = toTargetUrl(url);
   const enabled = rules ? new Set(rules) : null;
   const shouldRun = (ruleId) => !enabled || enabled.has(ruleId);
 
-  if (annotate && outDir) {
-    mkdirSync(resolve(outDir), { recursive: true });
-  }
+  if (outDir) mkdirSync(resolve(outDir), { recursive: true });
 
   const playwright = await loadPlaywright();
   const browser = await launchBrowser(playwright);
@@ -439,45 +483,51 @@ export async function runPreflight({
   const screenshots = [];
 
   try {
-    for (const width of viewports) {
+    for (const width of normalizedViewports) {
       const height = width <= 430 ? 680 : 900;
       const context = await browser.newContext({ viewport: { width, height } });
       const page = await context.newPage();
-      await page.goto(targetUrl, { waitUntil: 'load' });
-      await page.waitForTimeout(100);
+      page.setDefaultTimeout(10_000);
+      page.setDefaultNavigationTimeout(10_000);
+      try {
+        await withTimeout((async () => {
+          await page.goto(targetUrl, { waitUntil: 'load' });
+          await page.waitForTimeout(100);
 
-      const vpFindings = [];
-      if (shouldRun('horizontal-overflow')) vpFindings.push(...(await auditHorizontalOverflow(page)));
-      if (shouldRun('text-truncation')) vpFindings.push(...(await auditTextTruncation(page)));
-      if (shouldRun('anchor-occlusion') && (width === viewports[0] || width >= 1200)) {
-        vpFindings.push(...(await auditAnchorOcclusion(page)));
-      }
-      if (shouldRun('contrast-ratio') && width === viewports[0]) {
-        vpFindings.push(...(await auditContrast(page)));
-      }
-      if (shouldRun('keyboard-focus') && width === viewports[0]) {
-        vpFindings.push(...(await auditKeyboardFocus(page)));
-      }
-      if (shouldRun('reduced-motion') && width === viewports[0]) {
-        vpFindings.push(...(await auditReducedMotion(page)));
-      }
-
-      const tagged = vpFindings.map((f) => ({ ...f, viewport: width }));
-      allFindings.push(...tagged);
-
-      if (annotate && outDir && tagged.length > 0) {
-        const pngPath = join(resolve(outDir), `preflight-${width}.png`);
-        await page.evaluate(() => {
-          window.scrollTo(0, 0);
-          if (document.activeElement && document.activeElement !== document.body) {
-            document.activeElement.blur();
+          const vpFindings = [];
+          if (shouldRun('horizontal-overflow')) vpFindings.push(...(await auditHorizontalOverflow(page)));
+          if (shouldRun('text-truncation')) vpFindings.push(...(await auditTextTruncation(page)));
+          if (shouldRun('anchor-occlusion') && (width === normalizedViewports[0] || width >= 1200)) {
+            vpFindings.push(...(await auditAnchorOcclusion(page)));
           }
-        });
-        await captureAnnotatedScreenshot(page, tagged, pngPath);
-        screenshots.push({ viewport: width, path: pngPath });
-      }
+          if (shouldRun('contrast-ratio') && width === normalizedViewports[0]) {
+            vpFindings.push(...(await auditContrast(page)));
+          }
+          if (shouldRun('keyboard-focus') && width === normalizedViewports[0]) {
+            vpFindings.push(...(await auditKeyboardFocus(page)));
+          }
+          if (shouldRun('reduced-motion') && width === normalizedViewports[0]) {
+            vpFindings.push(...(await auditReducedMotion(page)));
+          }
 
-      await context.close();
+          const tagged = vpFindings.map((f) => ({ ...f, viewport: width }));
+          allFindings.push(...tagged);
+
+          if (annotate && outDir && tagged.length > 0) {
+            const pngPath = join(resolve(outDir), `preflight-${width}.png`);
+            await page.evaluate(() => {
+              window.scrollTo(0, 0);
+              if (document.activeElement && document.activeElement !== document.body) {
+                document.activeElement.blur();
+              }
+            });
+            await captureAnnotatedScreenshot(page, tagged, pngPath);
+            screenshots.push({ viewport: width, path: pngPath });
+          }
+        })(), 30_000, `Viewport ${width}px audit`);
+      } finally {
+        await context.close();
+      }
     }
   } finally {
     await browser.close();
@@ -490,7 +540,7 @@ export async function runPreflight({
   return {
     ok: errors === 0,
     url: targetUrl,
-    viewports,
+    viewports: normalizedViewports,
     durationMs: Math.round(performance.now() - started),
     summary: { total: deduped.length, errors, warnings },
     screenshots,

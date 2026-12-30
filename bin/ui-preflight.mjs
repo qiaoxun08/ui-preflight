@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runPreflight } from '../src/audits.mjs';
@@ -73,6 +73,7 @@ async function main() {
       ? flags.viewports.split(',').map((v) => Number(v.trim())).filter((v) => Number.isFinite(v) && v >= 240)
       : [320, 390, 768, 1440];
     const outDir = typeof flags.out === 'string' ? resolve(flags.out) : null;
+    if (outDir) mkdirSync(outDir, { recursive: true });
     const annotate = Boolean(flags.annotate && outDir);
     const report = await runPreflight({ url: target, viewports, outDir, annotate });
 
