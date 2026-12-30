@@ -1,6 +1,6 @@
 {
   "name": "ui-preflight",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Real-browser UI preflight CLI, stdio MCP server, and Agent Skill that catches overflow, truncation, anchor occlusion, contrast, keyboard focus, and reduced-motion bugs.",
   "type": "module",
   "license": "MIT",

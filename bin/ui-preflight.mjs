@@ -6,7 +6,7 @@ import { runPreflight } from '../src/audits.mjs';
 import { startMcpServer } from '../src/mcp-server.mjs';
 import { formatHtml, formatMarkdown, formatTerminal } from '../src/reporter.mjs';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const USAGE = `ui-preflight v${VERSION}
 Real-browser UI preflight CLI & stdio MCP server for AI-built web pages.
 
