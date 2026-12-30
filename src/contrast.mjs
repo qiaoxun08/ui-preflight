@@ -165,15 +165,24 @@ export function formatRatio(ratio) {
 }
 
 /**
- * Extracts the most conservative parseable color stop from a CSS gradient.
+ * Extracts the worst-contrast parseable color stop from a CSS gradient relative
+ * to the foreground color, or the darkest stop when no foreground is provided.
  */
-export function extractGradientColor(backgroundImage) {
+export function extractGradientColor(backgroundImage, fgColor = null) {
   if (!backgroundImage || typeof backgroundImage !== 'string' || backgroundImage === 'none') return null;
   if (!/gradient\(/i.test(backgroundImage)) return null;
   const colors = [...backgroundImage.matchAll(/rgba?\([^)]+\)|hsla?\([^)]+\)|color\([^)]+\)|#[0-9a-f]{3,8}\b/gi)]
     .map((match) => parseCssColor(match[0]))
     .filter(Boolean);
   if (!colors.length) return null;
+  const fg = typeof fgColor === 'string' ? parseCssColor(fgColor) : fgColor;
+  if (fg) {
+    return colors.reduce((worst, color) => {
+      const worstRatio = contrastRatio(fg, worst) ?? Number.POSITIVE_INFINITY;
+      const colorRatio = contrastRatio(fg, color) ?? Number.POSITIVE_INFINITY;
+      return colorRatio < worstRatio ? color : worst;
+    });
+  }
   return colors.reduce((worst, color) => relativeLuminance(color) < relativeLuminance(worst) ? color : worst);
 }
 

@@ -244,10 +244,11 @@ async function auditContrast(page) {
 
   const findings = [];
   for (const item of samples) {
+    const fg = parseCssColor(item.fg);
     let bg = { r: 255, g: 255, b: 255, a: 1 };
     for (let i = item.bgChain.length - 1; i >= 0; i -= 1) {
       const layer = item.bgChain[i];
-      const parsed = layer.color ? parseCssColor(layer.color) : extractGradientColor(layer.image);
+      const parsed = layer.color ? parseCssColor(layer.color) : extractGradientColor(layer.image, fg);
       if (!parsed) continue;
       if (parsed.a >= 1) {
         bg = parsed;

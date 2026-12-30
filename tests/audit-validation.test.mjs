@@ -16,6 +16,12 @@ test('gradient extraction conservatively selects the darkest stop', () => {
   assert.deepEqual(color, { r: 0, g: 0, b: 0, a: 1 });
 });
 
+test('gradient extraction selects the worst-contrast stop for foreground text', () => {
+  const gradient = 'linear-gradient(rgb(255 255 255), rgb(0 0 0))';
+  assert.deepEqual(extractGradientColor(gradient, 'rgb(255 255 255)'), { r: 255, g: 255, b: 255, a: 1 });
+  assert.deepEqual(extractGradientColor(gradient, 'rgb(0 0 0)'), { r: 0, g: 0, b: 0, a: 1 });
+});
+
 test('preflight rejects empty viewport sets before launching a browser', async () => {
   await assert.rejects(() => runPreflight({ url: 'https://example.org/', viewports: [] }), /At least one viewport/);
 });
